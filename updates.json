@@ -21,6 +21,11 @@
           "version": "0.0.5",
           "update_link": "https://github.com/OleksandrKukotin/ytm-ungoogled-recap/releases/download/v0.0.5/ytm-ungoogled-recap-0.0.5.xpi",
           "update_hash": "sha256:71bc287440292644d1deace2bec5441ff6b5400b31994aac0f88415ed9b8f3d0"
+        },
+        {
+          "version": "0.0.6",
+          "update_link": "https://github.com/OleksandrKukotin/ytm-ungoogled-recap/releases/download/v0.0.6/ytm-ungoogled-recap-0.0.6.xpi",
+          "update_hash": "sha256:0ef6d61aebe27bf8a1a8454e823cbeead475df8ebf7d9cbadf920d160e2c84ca"
         }
       ]
     }
