@@ -1,0 +1,61 @@
+name: Sign and release
+
+# Push a tag like v1.2.3 (matching "version" in manifest.json) to sign the
+# extension on addons.mozilla.org (unlisted channel) and attach the signed
+# .xpi to the GitHub release of that tag. Run it by hand to (re)sign an
+# existing tag.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to sign, e.g. v0.0.1
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sign-${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      WEB_EXT: web-ext@10
+    steps:
+      # The repository uses SHA-256 object IDs; plain `git clone` detects that
+      # from the server, so actions/checkout is not used here.
+      - name: Clone tag
+        run: git clone --quiet --depth 1 --branch "$TAG" "https://github.com/$GH_REPO.git" src
+
+      - name: Check manifest version matches tag
+        run: |
+          version=$(jq -r .version src/manifest.json)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::manifest.json version $version does not match tag $TAG"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Lint
+        run: npx --yes "$WEB_EXT" lint --source-dir src --ignore-files README.md
+
+      - name: Sign (unlisted)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          npx --yes "$WEB_EXT" sign --source-dir src --ignore-files README.md \
+            --channel unlisted --artifacts-dir dist
+          mv dist/*.xpi "ytm-ungoogled-recap-$VERSION.xpi"
+
+      - name: Attach to release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          gh release upload "$TAG" "ytm-ungoogled-recap-$VERSION.xpi" --clobber
