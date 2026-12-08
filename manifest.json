@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "YTM Ungoogled Recap",
+  "version": "0.1.0",
+  "description": "Local-only listening statistics for YouTube Music. Nothing leaves your browser.",
+  "icons": { "48": "icon.svg", "96": "icon.svg" },
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": ["https://music.youtube.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://music.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "YTM Recap",
+    "default_icon": "icon.svg",
+    "default_popup": "popup.html"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "ytm-ungoogled-recap@local",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}

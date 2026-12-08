@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>YTM Ungoogled Recap</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 2rem; color: #222; background: #fafafa; }
+  @media (prefers-color-scheme: dark) { body { color: #ddd; background: #181818; } }
+  header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+  pre { white-space: pre-wrap; font-size: 12px; }
+  #status { opacity: .7; }
+</style>
+</head>
+<body>
+<header>
+  <strong>YTM Ungoogled Recap</strong>
+  <select id="period"></select>
+  <button id="download">Download report.json</button>
+  <button id="export">Export raw data</button>
+  <label><button id="importBtn">Import raw data</button><input id="import" type="file" accept=".json" hidden></label>
+  <span id="status"></span>
+</header>
+<pre id="out"></pre>
+<script type="module" src="recap.js"></script>
+</body>
+</html>
