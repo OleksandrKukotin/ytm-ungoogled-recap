@@ -7,7 +7,7 @@
 **Your own YouTube Music Recap, kept on your machine.**
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-![Firefox 128+](https://img.shields.io/badge/Firefox-128%2B-FF7139?logo=firefoxbrowser&logoColor=white)
+![Firefox 140+](https://img.shields.io/badge/Firefox-140%2B-FF7139?logo=firefoxbrowser&logoColor=white)
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-555)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![Network requests: none](https://img.shields.io/badge/network%20requests-none-brightgreen)
@@ -28,13 +28,17 @@ browser, and builds a yearly report from it whenever you ask.
 
 ## Install
 
-**For development or a quick try:** open `about:debugging#/runtime/this-firefox`,
-click *Load Temporary Add-on…* and pick `manifest.json`. Firefox removes it on
-restart.
+Download the `.xpi` from the [latest release](../../releases/latest) and open it in
+Firefox. Releases are signed by Mozilla through the unlisted channel, so they
+install permanently but do not appear in the add-ons catalogue.
 
-**Permanent install:** sign the extension as unlisted on
-[addons.mozilla.org](https://addons.mozilla.org/developers/), or use Firefox
-Developer Edition or Nightly with `xpinstall.signatures.required = false`.
+**For development:** open `about:debugging#/runtime/this-firefox`, click *Load
+Temporary Add-on…* and pick `manifest.json`. Firefox removes it on restart.
+
+**Releasing:** bump `version` in `manifest.json` and push a matching `vX.Y.Z` tag.
+[`sign.yml`](.github/workflows/sign.yml) lints and signs the extension, then
+attaches it to the release. It needs the `WEB_EXT_API_KEY` and
+`WEB_EXT_API_SECRET` repository secrets (AMO API credentials).
 
 ## Usage
 
