@@ -36,7 +36,7 @@ updates the extension by itself through [`updates.json`](updates.json).
 **For development:** open `about:debugging#/runtime/this-firefox`, click *Load
 Temporary Add-on…* and pick `manifest.json`. Firefox removes it on restart.
 
-**Tests:** `node --test test/`. No dependencies are needed. `stats.test.mjs`
+**Tests:** `node --test 'test/*.test.mjs'`. No dependencies are needed. `stats.test.mjs`
 covers the report. `playback.test.mjs` runs `content.js` against a simulated
 player: autoplay, mute, loops, turning up, updates mid-track and the player bar.
 CI runs them on every push and before signing.

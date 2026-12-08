@@ -22,6 +22,6 @@ jobs:
         with:
           node-version: 22
       - name: Unit and playback tests
-        run: node --test src/test/
+        run: node --test 'src/test/*.test.mjs'
       - name: Lint extension
         run: npx --yes web-ext@10 lint --self-hosted --source-dir src --ignore-files README.md updates.json test 'test/**'

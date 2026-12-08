@@ -47,7 +47,7 @@ jobs:
           node-version: 22
 
       - name: Test
-        run: node --test src/test/
+        run: node --test 'src/test/*.test.mjs'
 
       - name: Lint
         run: npx --yes "$WEB_EXT" lint --self-hosted --source-dir src --ignore-files README.md updates.json test 'test/**'
