@@ -28,16 +28,18 @@ browser, and builds a yearly report from it whenever you ask.
 
 ## Install
 
-Download the `.xpi` from the [latest release](../../releases/latest) and open it in
-Firefox. Releases are signed by Mozilla through the unlisted channel, so they
-install permanently but do not appear in the add-ons catalogue.
+Download the `.xpi` from the [releases](../../releases) and open it in Firefox.
+Releases are signed by Mozilla through the unlisted channel, so they install
+permanently but do not appear in the add-ons catalogue. From 0.0.3 on, Firefox
+updates the extension by itself through [`updates.json`](updates.json).
 
 **For development:** open `about:debugging#/runtime/this-firefox`, click *Load
 Temporary Add-on…* and pick `manifest.json`. Firefox removes it on restart.
 
 **Releasing:** bump `version` in `manifest.json` and push a matching `vX.Y.Z` tag.
 [`sign.yml`](.github/workflows/sign.yml) lints and signs the extension, then
-attaches it to the release. It needs the `WEB_EXT_API_KEY` and
+attaches it to the release, then adds the version to `updates.json` on `main`
+(so `git pull` afterwards). It needs the `WEB_EXT_API_KEY` and
 `WEB_EXT_API_SECRET` repository secrets (AMO API credentials).
 
 ## Usage

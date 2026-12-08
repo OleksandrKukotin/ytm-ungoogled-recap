@@ -43,14 +43,14 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Lint
-        run: npx --yes "$WEB_EXT" lint --source-dir src --ignore-files README.md
+        run: npx --yes "$WEB_EXT" lint --self-hosted --source-dir src --ignore-files README.md updates.json
 
       - name: Sign (unlisted)
         env:
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
           WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
         run: |
-          npx --yes "$WEB_EXT" sign --source-dir src --ignore-files README.md \
+          npx --yes "$WEB_EXT" sign --source-dir src --ignore-files README.md updates.json \
             --channel unlisted --artifacts-dir dist
           mv dist/*.xpi "ytm-ungoogled-recap-$VERSION.xpi"
 
@@ -59,3 +59,27 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
           gh release upload "$TAG" "ytm-ungoogled-recap-$VERSION.xpi" --clobber
+
+      # Firefox checks update_url (raw updates.json on main) and installs
+      # newer signed versions on its own.
+      - name: Publish update manifest
+        run: |
+          git clone --quiet --depth 1 --branch main "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git" meta
+          xpi="ytm-ungoogled-recap-$VERSION.xpi"
+          id=$(jq -r .browser_specific_settings.gecko.id src/manifest.json)
+          entry=$(jq -n --arg v "$VERSION" \
+            --arg link "https://github.com/$GH_REPO/releases/download/$TAG/$xpi" \
+            --arg hash "sha256:$(sha256sum "$xpi" | cut -d' ' -f1)" \
+            '{version: $v, update_link: $link, update_hash: $hash}')
+          file=meta/updates.json
+          [ -f "$file" ] || echo '{"addons": {}}' > "$file"
+          jq --arg id "$id" --argjson e "$entry" \
+            '.addons[$id].updates = ((.addons[$id].updates // []) | map(select(.version != $e.version)) + [$e])' \
+            "$file" > updates.tmp && mv updates.tmp "$file"
+          cd meta
+          git add updates.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "updates.json: $TAG"
+          git push -q origin main
