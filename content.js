@@ -9,7 +9,8 @@
 //
 // Storage layout (browser.storage.local):
 //   p:<start36>-<rand>  { s: startEpochMs, id, d: durationSec, l: listenedSec, u?: 1 (turned up) }
-//   t:<id>              { t: title, a: artist, as: [artists], al: album, art: artworkUrl }
+//   t:<id>              { t: title, a: artist, as: [artists], al: album, art: artworkUrl,
+//                         lk?: 'liked' | 'disliked' | 'unrated' }
 
 const CHECKPOINT_MS = 60_000;
 const META_DELAY_MS = 3_000;
@@ -111,8 +112,7 @@ function readMeta() {
     const list = page(m).artwork;
     if (list && list.length) art = String(list[list.length - 1].src || '');
     const meta = { t: String(m.title), a: String(m.artist || ''), al: String(m.album || ''), art };
-    const as = readArtists(meta.t);
-    if (as) meta.as = as;
+    Object.assign(meta, readPlayerBar(meta.t));
     return meta;
   } catch (_) {
     return null;
@@ -120,21 +120,26 @@ function readMeta() {
 }
 
 // The player bar links every artist to its channel separately, which is exact
-// where splitting the "A, B & C" string is a guess. Only trusted when the bar
-// shows the same title as mediaSession, i.e. it has caught up with the track.
-function readArtists(title) {
+// where splitting the "A, B & C" string is a guess, and it holds the like
+// button. Only trusted when the bar shows the same title as mediaSession,
+// i.e. it has caught up with the track.
+const LIKE_STATUS = { LIKE: 'liked', DISLIKE: 'disliked', INDIFFERENT: 'unrated' };
+
+function readPlayerBar(title) {
+  const out = {};
   try {
     const bar = document.querySelector('ytmusic-player-bar');
-    if (!bar) return null;
-    const shown = bar.querySelector('.title')?.textContent?.trim();
-    if (shown !== title) return null;
+    if (!bar || bar.querySelector('.title')?.textContent?.trim() !== title) return out;
     const names = [...bar.querySelectorAll('.byline a[href*="channel/"]')]
       .map((a) => a.textContent.trim())
       .filter(Boolean);
-    return names.length ? [...new Set(names)] : null;
+    if (names.length) out.as = [...new Set(names)];
+    const lk = LIKE_STATUS[bar.querySelector('ytmusic-like-button-renderer')?.getAttribute('like-status')];
+    if (lk) out.lk = lk;
   } catch (_) {
-    return null; // page layout changed: fall back to splitting the string
+    // page layout changed: artists fall back to splitting the string
   }
+  return out;
 }
 
 function save() {
@@ -203,14 +208,19 @@ function threshold(d) {
   return d > 0 ? Math.min(d / 2, 240) : 30;
 }
 
-function onPlaying(e) {
+function onPlaying(e, injected = false) {
   const media = e.target;
   if (!isMainMedia(media) || isAd()) return;
   const id = currentVideoId();
   if (!id) return;
 
   const replay = cur && cur.id === id && trackTime(media) < 3 && cur.l >= threshold(cur.d);
-  if (!cur || cur.id !== id || cur.ended || replay) startPlay(id, media);
+  if (!cur || cur.id !== id || cur.ended || replay) {
+    // A script injected mid-track (see onTimeUpdate) credits what has played
+    // so far, so the play keeps its real start time. If the previous script
+    // instance already saved part of it, the report merges the two.
+    startPlay(id, media, injected ? Math.max(0, trackTime(media)) : 0);
+  }
   if (!cur.d) cur.d = trackDuration(media);
 
   isPlaying = true;
@@ -231,7 +241,7 @@ function onTimeUpdate(e) {
     // Injected into a tab that is already playing (install, update or restart
     // of the extension): no `playing` event comes until the next pause, and
     // with autoplay maybe never. Start from the first timeupdate instead.
-    if (!e.target.paused) onPlaying(e);
+    if (!e.target.paused) onPlaying(e, !cur);
     return;
   }
   const now = performance.now();
@@ -291,3 +301,9 @@ for (const type of ['pause', 'waiting', 'ended', 'emptied', 'loadstart']) {
   document.addEventListener(type, onStop, true);
 }
 window.addEventListener('pagehide', finishPlay);
+
+// Liking or disliking mid-track: re-read the like button once it has updated.
+document.addEventListener('click', (e) => {
+  if (!cur || !e.target.closest?.('ytmusic-like-button-renderer')) return;
+  setTimeout(() => { refreshMeta(); save(); }, 500);
+}, true);

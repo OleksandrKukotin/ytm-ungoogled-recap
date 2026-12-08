@@ -10,14 +10,35 @@ export function isCounted(p) {
   return p.l >= threshold(p.d);
 }
 
+// Two script instances can record the same playback: when the extension
+// updates mid-track, the old instance may already have saved part of it and
+// the new one records it again, crediting the time already played. Their keys
+// end in different instance tags and their start times nearly match. Plays
+// from the same instance are never merged, so loops and replays stay separate.
+const SAME_PLAY_MS = 15_000;
+
 export function splitStorage(all) {
-  const plays = [];
+  const raw = [];
   const tracks = {};
   for (const [k, v] of Object.entries(all)) {
-    if (k.startsWith('p:')) plays.push(v);
+    if (k.startsWith('p:')) raw.push({ ...v, tag: k.slice(k.lastIndexOf('-') + 1) });
     else if (k.startsWith('t:')) tracks[k.slice(2)] = v;
   }
-  plays.sort((a, b) => a.s - b.s);
+  raw.sort((a, b) => a.s - b.s);
+
+  const plays = [];
+  const lastById = new Map();
+  for (const p of raw) {
+    const prev = lastById.get(p.id);
+    if (prev && prev.tag !== p.tag && p.s - prev.s <= SAME_PLAY_MS) {
+      prev.l = Math.max(prev.l, p.l);
+      prev.d = Math.max(prev.d, p.d);
+      if (p.u) prev.u = 1;
+      continue;
+    }
+    lastById.set(p.id, p);
+    plays.push(p);
+  }
   return { plays, tracks };
 }
 
@@ -26,6 +47,7 @@ const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDa
 const monthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 const min = (sec) => Math.round(sec / 6) / 10; // minutes, one decimal
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const LOOP_GAP_MS = 30 * 60_000; // a break longer than this ends a loop
 
 function bump(map, key, sec, counted, extra) {
   let e = map.get(key);
@@ -110,6 +132,10 @@ export function buildReport(all, range = {}, limit = 50) {
   const byWeekday = Array(7).fill(0);
   const heat = Array.from({ length: 7 }, () => Array(24).fill(0));
   let totalSec = 0, counted = 0, skipped = 0, turnedUp = 0, first = null, last = null;
+  let likedPlays = 0, ratedPlays = 0;
+  // On loop: the same track counted back to back, with no other counted play
+  // in between and no long break.
+  let loop = null, prevCounted = null, longestLoop = null;
 
   for (const p of plays) {
     if (p.s < from || p.s >= to) continue;
@@ -125,8 +151,22 @@ export function buildReport(all, range = {}, limit = 50) {
     first ??= p.s;
     last = p.s;
 
-    const te = bump(byTrack, p.id, p.l, ok, { id: p.id, title: m.t, artist: m.a, album: m.al, turnedUp: 0 });
+    const te = bump(byTrack, p.id, p.l, ok,
+      { id: p.id, title: m.t, artist: m.a, album: m.al, like: m.lk || null, turnedUp: 0, loops: 0, longestLoop: 0 });
     if (p.u) { te.turnedUp++; turnedUp++; }
+    if (ok && m.lk) { ratedPlays++; if (m.lk === 'liked') likedPlays++; }
+    if (ok) {
+      const gap = prevCounted ? p.s - (prevCounted.s + prevCounted.l * 1000) : Infinity;
+      if (loop && prevCounted.id === p.id && gap < LOOP_GAP_MS) {
+        loop.times++;
+        te.loops++; // repeats after the first play
+      } else {
+        loop = { id: p.id, times: 1, date: day };
+      }
+      te.longestLoop = Math.max(te.longestLoop, loop.times);
+      if (loop.times > 1 && loop.times > (longestLoop?.times || 0)) longestLoop = { ...loop };
+      prevCounted = p;
+    }
     // A play counts in full for every artist on the track.
     for (const a of artistsOf(m)) bump(byArtist, a, p.l, ok, { artist: a });
     if (m.al) bump(byAlbum, m.a + '\u0000' + m.al, p.l, ok, { album: m.al, artist: m.a });
@@ -177,13 +217,20 @@ export function buildReport(all, range = {}, limit = 50) {
       avgMinutesPerActiveDay: days.length ? min(totalSec / days.length) : 0,
       newArtists: newArtists.size,
       newTracks: newTracks.size,
-      turnedUp
+      turnedUp,
+      likedTracks: [...byTrack.values()].filter((t) => t.like === 'liked').length,
+      // Share of counted plays that were liked tracks, among tracks whose like
+      // status is known; null until the extension has seen any.
+      likedPlayShare: ratedPlays ? Math.round((likedPlays / ratedPlays) * 1000) / 10 : null
     },
     highlights: {
       longestStreak: streak,
       biggestDay: topDay ? { date: topDay.date, minutes: min(topDay.seconds), plays: topDay.plays } : null,
       onRepeat: repeatDay
         ? { date: repeatDay[0].split('|')[0], ...pick(byTrack.get(repeatDay[0].split('|')[1])), playsThatDay: repeatDay[1] }
+        : null,
+      longestLoop: longestLoop
+        ? { ...pick(byTrack.get(longestLoop.id)), times: longestLoop.times, date: longestLoop.date }
         : null,
       peakHour: byHour.indexOf(Math.max(...byHour)),
       peakWeekday: WEEKDAYS[byWeekday.indexOf(Math.max(...byWeekday))]
@@ -196,6 +243,11 @@ export function buildReport(all, range = {}, limit = 50) {
     mostSkipped: top(byTrack, 20, 'skips').filter((t) => t.skips > 0),
     // Tracks whose volume you raised while they played.
     turnedUp: top(byTrack, 20, 'turnedUp').filter((t) => t.turnedUp > 0),
+    // Tracks you played back to back, by number of repeats.
+    onLoop: top(byTrack, 20, 'loops').filter((t) => t.loops > 0),
+    // Played a lot, never liked; and disliked yet still played.
+    neverLiked: top(new Map([...byTrack].filter(([, t]) => t.like === 'unrated')), 20).filter((t) => t.plays > 0),
+    dislikedButPlayed: top(new Map([...byTrack].filter(([, t]) => t.like === 'disliked')), 20).filter((t) => t.plays > 0),
     timeline: {
       byMonth: [...byMonth.values()].sort((a, b) => (a.month < b.month ? -1 : 1))
         .map((e) => ({ month: e.month, minutes: min(e.seconds), plays: e.plays })),

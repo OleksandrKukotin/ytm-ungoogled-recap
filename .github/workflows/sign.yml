@@ -42,15 +42,22 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test
+        run: node --test src/test/
+
       - name: Lint
-        run: npx --yes "$WEB_EXT" lint --self-hosted --source-dir src --ignore-files README.md updates.json
+        run: npx --yes "$WEB_EXT" lint --self-hosted --source-dir src --ignore-files README.md updates.json test 'test/**'
 
       - name: Sign (unlisted)
         env:
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
           WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
         run: |
-          if ! npx --yes "$WEB_EXT" sign --source-dir src --ignore-files README.md updates.json \
+          if ! npx --yes "$WEB_EXT" sign --source-dir src --ignore-files README.md updates.json test 'test/**' \
                --channel unlisted --artifacts-dir dist; then
             # The upload may have gone through before the failure (a network
             # error while waiting for approval, or a rerun: "version already

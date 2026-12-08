@@ -1,0 +1,27 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # SHA-256 repository: plain git clone instead of actions/checkout (see sign.yml).
+      - name: Clone
+        run: |
+          git clone --quiet "https://github.com/${{ github.repository }}.git" src
+          git -C src fetch --quiet origin "${{ github.sha }}"
+          git -C src checkout --quiet "${{ github.sha }}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit and playback tests
+        run: node --test src/test/
+      - name: Lint extension
+        run: npx --yes web-ext@10 lint --self-hosted --source-dir src --ignore-files README.md updates.json test 'test/**'

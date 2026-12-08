@@ -53,8 +53,8 @@ function renderHero(r, periodName) {
     ['Albums', nf.format(t.uniqueAlbums)],
     ['Active days', nf.format(t.activeDays)],
     ['Longest streak', plural(r.highlights.longestStreak.days, 'day')],
-    ['New artists', nf.format(t.newArtists)],
-    ['Skip rate', `${t.skipRate}%`]
+    ['Skip rate', `${t.skipRate}%`],
+    ['Liked plays', t.likedPlayShare == null ? '—' : `${t.likedPlayShare}%`]
   ];
   $('tiles').replaceChildren(...tiles.map(([label, value]) =>
     el('div', {}, el('div', { class: 'tile-label' }, label), el('div', { class: 'tile-value' }, value))));
@@ -71,6 +71,8 @@ function renderHighlights(r) {
     `${fmtMin(h.biggestDay.minutes)} · ${plural(h.biggestDay.plays, 'play')}`]);
   if (h.onRepeat) cards.push(['On repeat', h.onRepeat.title,
     `${plural(h.onRepeat.playsThatDay, 'time')} on ${fmtDate(h.onRepeat.date)}`]);
+  if (h.longestLoop) cards.push(['On loop', h.longestLoop.title,
+    `${plural(h.longestLoop.times, 'time')} in a row on ${fmtDate(h.longestLoop.date)}`]);
   if (r.totals.plays) cards.push(['Peak time', `${h.peakWeekday} · ${hourLabel(h.peakHour)}`, 'when you listen the most']);
   $('highlights').replaceChildren(...cards.map(([label, main, sub]) =>
     el('div', { class: 'card' },
@@ -135,6 +137,20 @@ function renderLists(r) {
     name: t.title, sub: t.artist, value: t.turnedUp, valueLabel: nf.format(t.turnedUp),
     tip: `turned up ${plural(t.turnedUp, 'time')} · ${plural(t.plays, 'play')}`
   })), 'Nothing yet. Raise the volume on a track you love.');
+  renderRank('onLoop', r.onLoop.map((t) => ({
+    name: t.title, sub: t.artist, value: t.loops, valueLabel: nf.format(t.loops),
+    tip: `${plural(t.loops, 'repeat')} · longest run ${plural(t.longestLoop, 'time')} in a row`
+  })), 'No loops yet.');
+  const noLikes = 'Like status is recorded from version 0.0.7 on.';
+  const anyRated = r.totals.likedPlayShare != null;
+  renderRank('neverLiked', r.neverLiked.map((t) => ({
+    name: t.title, sub: t.artist, value: t.plays, valueLabel: nf.format(t.plays),
+    tip: `${plural(t.plays, 'play')} · ${fmtMin(t.minutes)} · not liked`
+  })), anyRated ? 'Everything you play a lot is liked.' : noLikes);
+  renderRank('dislikedButPlayed', r.dislikedButPlayed.map((t) => ({
+    name: t.title, sub: t.artist, value: t.plays, valueLabel: nf.format(t.plays),
+    tip: `${plural(t.plays, 'play')} despite a dislike`
+  })), anyRated ? 'Nothing disliked got played.' : noLikes);
   renderRank('mostSkipped', r.mostSkipped.map((t) => ({
     name: t.title, sub: t.artist, value: t.skips, valueLabel: nf.format(t.skips),
     tip: `${plural(t.skips, 'skip')} · ${plural(t.plays, 'full play')}`

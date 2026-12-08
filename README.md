@@ -36,6 +36,11 @@ updates the extension by itself through [`updates.json`](updates.json).
 **For development:** open `about:debugging#/runtime/this-firefox`, click *Load
 Temporary Add-on…* and pick `manifest.json`. Firefox removes it on restart.
 
+**Tests:** `node --test test/`. No dependencies are needed. `stats.test.mjs`
+covers the report. `playback.test.mjs` runs `content.js` against a simulated
+player: autoplay, mute, loops, turning up, updates mid-track and the player bar.
+CI runs them on every push and before signing.
+
 **Releasing:** bump `version` in `manifest.json` and push a matching `vX.Y.Z` tag.
 [`sign.yml`](.github/workflows/sign.yml) lints and signs the extension, then
 attaches it to the release, then adds the version to `updates.json` on `main`
@@ -76,7 +81,16 @@ Pick a year or *All time*, then download `report.json`.
   own loudness normalization doesn't count. Changes in the first 3 seconds of a
   track and unmuting from 0 don't count either.
 - **Loops.** When repeat-one jumps back to the start of a track that already
-  counts, a new play begins, even without a pause.
+  counts, a new play begins, even without a pause. In the recap, *On loop*
+  counts the same track played back to back, with nothing else in between and
+  no break over 30 minutes.
+- **Like status** (`lk`) is read from the player bar's like button and
+  re-read when you click it. The recap shows the share of plays that were
+  liked tracks, tracks you play a lot but never liked, and disliked tracks you
+  still play.
+- **Updates mid-track.** When the extension updates while music plays, the new
+  script picks up the current track from its real start. If the old script had
+  already saved part of that playback, the report merges the two records.
 - A play **counts** once you have heard half the track or 4 minutes, whichever is
   less (the Last.fm rule). Anything shorter is a **skip**. Skips are stored too.
 - Ads (`#movie_player.ad-showing`) are ignored.
@@ -91,7 +105,7 @@ Data lives in `browser.storage.local`:
 | Key | Value |
 |---|---|
 | `p:<start>-<tab>` | `{ s: startEpochMs, id, d: durationSec, l: listenedSec, u?: 1 }` (`u`: turned up) |
-| `t:<videoId>` | `{ t: title, a: artist string, as: [artists], al: album, art: artworkUrl }` |
+| `t:<videoId>` | `{ t: title, a: artist string, as: [artists], al: album, art: artworkUrl, lk: 'liked' \| 'disliked' \| 'unrated' }` |
 
 ## Known limits
 
@@ -114,12 +128,8 @@ These rules apply to everything below:
 - [x] Split multi-artist strings (`&`, `,`, localized joiners like `і`) into separate artists.
 - [x] Don't count time with the sound off; record when you turn a track up ("Turned up" in the recap).
 - [x] Count repeat-one loops as separate plays.
-- [ ] **Like status.** Record the player bar's like button (*Liked*, *Disliked*,
-      *Unrated*) with each track. Recap ideas: the share of plays that were liked
-      tracks, your most-played tracks you never liked, and disliked tracks you
-      still play.
-- [ ] **On loop.** The longest run of the same track back to back, and the
-      tracks you loop most.
+- [x] **Like status** (*Liked*, *Disliked*, *Unrated*): the share of liked plays, tracks played a lot but never liked, and disliked tracks still played.
+- [x] **On loop.** The longest run of the same track back to back, and the tracks you loop most.
 - [ ] A UI to view and delete individual plays.
 - [ ] Settings: what counts as a play, and an optional reminder to export.
 
