@@ -82,7 +82,60 @@ Data lives in `browser.storage.local`:
 ## Known limits
 
 - Artists are stored as YouTube Music shows them, so `A & B` is one artist.
-- Only plays in this Firefox profile are seen. Phones and other devices are not.
+- Only plays in this Firefox profile are seen. Phones and other devices are not
+  (see the roadmap).
+
+## Roadmap
+
+These rules apply to everything below:
+- **Local-first.** Every device works fully offline. Sync is optional and off by default.
+- **No paid cloud.** Nothing here depends on AWS or a similar service. Sync runs
+  over storage you already have or a tiny server you host yourself.
+- **Your data stays readable.** It is plain JSON in the same format everywhere,
+  and export always works.
+
+### 0.1: Polish the extension
+- [ ] A visual recap page (dashboard first, Wrapped-style story slides later).
+- [ ] Split multi-artist strings (`&`, `,`, localized joiners like `і`, `feat.`) into separate artists.
+- [ ] A UI to view and delete individual plays.
+- [ ] Settings: what counts as a play, and an optional reminder to export.
+
+### 0.2: Multi-device sync
+Plays are append-only and have unique keys, so merging devices is a set union:
+no conflicts and no central authority. Deletions are stored as small tombstones
+so they propagate too.
+
+- [ ] Define a versioned sync format: one append-only file per device per month,
+      for example `plays/<device>/<yyyy-mm>.json`, plus a shared track index.
+- [ ] **End-to-end encryption.** A key derived from a passphrase on your devices
+      encrypts the files. The storage only ever sees ciphertext.
+- [ ] Sync backends, in order:
+  1. **Folder sync.** Export to and import from a folder that
+     [Syncthing](https://syncthing.net/) keeps in sync across devices.
+     No server, no accounts.
+  2. **WebDAV.** Works with Nextcloud, a NAS, or any WebDAV host, including
+     free tiers. The extension asks for network access to that host only, when
+     you enable it.
+  3. **A tiny self-hosted server** (optional): a single small binary that stores
+     encrypted blobs. It runs on a Raspberry Pi, an old laptop or a free VPS tier.
+- [ ] Automatic background sync with low energy use: on start, after N new
+      plays, and at most once every few hours.
+
+### 0.3: Android micro-app
+A small companion app for plays from the YouTube Music Android app.
+
+- [ ] Detect playback with a notification listener reading the active
+      `MediaSession` (title, artist, album, duration, position). No root, and
+      no changes to YouTube Music.
+- [ ] Use the same counting rules as the extension, stored locally in SQLite.
+- [ ] Sync through the same backends and encrypted format as the extension.
+- [ ] Show a minimal recap on the phone; the full report stays on desktop.
+- [ ] Battery: event-driven only, no wake locks, sync batched with
+      Android's WorkManager. Distributed as an APK in GitHub releases, and later on F-Droid.
+
+### Later
+- [ ] Optional ListenBrainz export, for those who want a public open profile.
+- [ ] Shareable recap cards (PNG) generated locally.
 
 ## License
 
