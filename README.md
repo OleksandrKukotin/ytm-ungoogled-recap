@@ -47,3 +47,7 @@ Firefox Developer Edition or Nightly with `xpinstall.signatures.required = false
 
 - Artists are stored as YouTube Music shows them, so `A & B` is one artist.
 - Plays from YouTube Music on other devices are not seen.
+
+## License
+
+[GNU General Public License v3.0](LICENSE).
