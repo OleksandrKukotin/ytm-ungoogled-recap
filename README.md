@@ -1,52 +1,84 @@
+<div align="center">
+
+<img src="icon.svg" width="96" alt="">
+
 # YTM Ungoogled Recap
 
-A Firefox extension that keeps your own YouTube Music listening statistics, locally.
-It works even if you regularly wipe your Google activity history. It never sends
-anything anywhere: no network requests, no analytics. The only permissions are
-`storage` and access to `music.youtube.com`.
+**Your own YouTube Music Recap, kept on your machine.**
 
-## How it records
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+![Firefox 128+](https://img.shields.io/badge/Firefox-128%2B-FF7139?logo=firefoxbrowser&logoColor=white)
+![Manifest V3](https://img.shields.io/badge/manifest-v3-555)
+![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
+![Network requests: none](https://img.shields.io/badge/network%20requests-none-brightgreen)
 
-- A content script listens for media events (`playing`, `pause`, `ended`, …) in
-  the capture phase. It uses no polling and no DOM observers. While paused it does
-  nothing; while playing it saves a checkpoint once a minute.
+</div>
+
+YouTube Music Recap only works if Google keeps your listening history. If you
+wipe that history regularly, you get no recap at all. This Firefox extension
+keeps its own record of what you play on `music.youtube.com`, stores it in your
+browser, and builds a yearly report from it whenever you ask.
+
+- 🔒 **Private.** No network requests and no analytics. The only permissions are
+  `storage` and access to `music.youtube.com`.
+- 🔋 **Light.** No polling and no DOM observers. It does nothing while paused and
+  saves once a minute while playing.
+- 🪶 **Small.** Plain JavaScript: no build step, no dependencies, a few hundred lines.
+- 💾 **Yours.** Export and import your raw data as JSON at any time.
+
+## Install
+
+**For development or a quick try:** open `about:debugging#/runtime/this-firefox`,
+click *Load Temporary Add-on…* and pick `manifest.json`. Firefox removes it on
+restart.
+
+**Permanent install:** sign the extension as unlisted on
+[addons.mozilla.org](https://addons.mozilla.org/developers/), or use Firefox
+Developer Edition or Nightly with `xpinstall.signatures.required = false`.
+
+## Usage
+
+Listen to music on YouTube Music as usual. Click the toolbar button to see a
+quick summary of the current year, then **Open recap** for the full report.
+Pick a year or *All time*, then download `report.json`.
+
+| Section | What's inside |
+|---|---|
+| `totals` | hours, plays, skips, skip rate, unique tracks, artists and albums, active days, new artists |
+| `highlights` | longest daily streak, biggest day, the track you had on repeat, peak hour and weekday |
+| `topTracks` · `topArtists` · `topAlbums` | ranked by plays, with minutes; artists also ranked by minutes |
+| `discoveries` | artists you first heard in this period |
+| `mostSkipped` | the tracks you kept skipping |
+| `timeline` | minutes by month and by day, plus a weekday × hour heatmap |
+
+> [!IMPORTANT]
+> Uninstalling the extension deletes its data. Use **Export raw data** now and
+> then to keep a backup. **Import raw data** merges a backup into what is already
+> stored.
+
+## How it works
+
+- The content script listens for media events (`playing`, `pause`, `ended`, …)
+  in the capture phase on `document`. This catches the player without watching
+  the page.
 - The track ID comes from the YouTube player API (`getVideoData`), with the `?v=`
   URL parameter as a fallback. Title, artist and album come from `navigator.mediaSession`.
 - Listening time is wall-clock time while the media is actually playing.
-- A play **counts** if you listened to half the track or 4 minutes, whichever is
+- A play **counts** once you have heard half the track or 4 minutes, whichever is
   less (the Last.fm rule). Anything shorter is a **skip**. Skips are stored too.
 - Ads (`#movie_player.ad-showing`) are ignored.
 
-Storage (`browser.storage.local`):
+Data lives in `browser.storage.local`:
 
-| key | value |
+| Key | Value |
 |---|---|
 | `p:<start>-<tab>` | `{ s: startEpochMs, id, d: durationSec, l: listenedSec }` |
 | `t:<videoId>` | `{ t: title, a: artist, al: album, art: artworkUrl }` |
 
-## Reports
-
-Toolbar button → **Open recap**. Pick a year or "All time" to see and download
-`report.json`, which contains:
-- totals (hours, plays, skips, unique tracks, artists and albums, active days);
-- highlights (longest streak, biggest day, most-repeated track, peak hour and weekday);
-- top tracks, artists and albums;
-- discoveries (artists first heard in the period) and the most-skipped tracks;
-- a timeline by month and day, plus an hour × weekday heatmap.
-
-**Back up your data.** Uninstalling the extension deletes its data. Use
-*Export raw data* and *Import raw data*. Import merges into what is already stored.
-
-## Install (development)
-
-`about:debugging#/runtime/this-firefox` → *Load Temporary Add-on…* → pick `manifest.json`.
-For a permanent install, sign the extension (unlisted) on addons.mozilla.org, or use
-Firefox Developer Edition or Nightly with `xpinstall.signatures.required = false`.
-
 ## Known limits
 
 - Artists are stored as YouTube Music shows them, so `A & B` is one artist.
-- Plays from YouTube Music on other devices are not seen.
+- Only plays in this Firefox profile are seen. Phones and other devices are not.
 
 ## License
 
