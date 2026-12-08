@@ -2,25 +2,67 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YTM Ungoogled Recap</title>
-<style>
-  body { font: 14px/1.4 system-ui, sans-serif; margin: 2rem; color: #222; background: #fafafa; }
-  @media (prefers-color-scheme: dark) { body { color: #ddd; background: #181818; } }
-  header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
-  pre { white-space: pre-wrap; font-size: 12px; }
-  #status { opacity: .7; }
-</style>
+<link rel="stylesheet" href="recap.css">
 </head>
 <body>
-<header>
-  <strong>YTM Ungoogled Recap</strong>
-  <select id="period"></select>
-  <button id="download">Download report.json</button>
-  <button id="export">Export raw data</button>
-  <label><button id="importBtn">Import raw data</button><input id="import" type="file" accept=".json" hidden></label>
-  <span id="status"></span>
+<header class="bar">
+  <h1>YTM Ungoogled Recap</h1>
+  <label>Period <select id="period"></select></label>
 </header>
-<pre id="out"></pre>
+
+<main id="main">
+  <section class="card hero">
+    <div>
+      <div class="hero-value" id="heroValue"></div>
+      <div class="hero-label" id="heroLabel"></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="highlights" id="highlights"></section>
+
+  <article class="card span-4"><h2>Top artists</h2><ol class="rank" id="topArtists"></ol></article>
+  <article class="card span-4"><h2>Top tracks</h2><ol class="rank" id="topTracks"></ol></article>
+  <article class="card span-4"><h2>Top albums</h2><ol class="rank" id="topAlbums"></ol></article>
+
+  <section class="card span-6" id="monthsCard">
+    <h2>Minutes by month</h2>
+    <div class="columns" id="months"></div>
+    <div class="col-labels" id="monthLabels"></div>
+    <details><summary>Show as table</summary><table id="monthsTable"></table></details>
+  </section>
+
+  <section class="card span-6">
+    <h2>When you listen</h2>
+    <div class="heat" id="heat"></div>
+    <div class="legend" id="heatLegend"></div>
+    <details><summary>Show as table</summary><table id="heatTable"></table></details>
+  </section>
+
+  <section class="card" id="calendarCard">
+    <h2>Every day</h2>
+    <div class="cal-wrap"><div class="cal" id="calendar"></div></div>
+    <div class="legend" id="calLegend"></div>
+  </section>
+
+  <article class="card span-6"><h2>Discoveries</h2><p class="muted" id="discoveriesNote"></p><ol class="rank" id="discoveries"></ol></article>
+  <article class="card span-6"><h2>Most skipped</h2><ol class="rank" id="mostSkipped"></ol></article>
+
+  <section class="card">
+    <h2>Your data</h2>
+    <div class="data-actions">
+      <button id="download">Download report.json</button>
+      <button id="export">Export raw data</button>
+      <button id="importBtn">Import raw data</button>
+      <input id="import" type="file" accept=".json" hidden>
+      <span id="status"></span>
+    </div>
+  </section>
+</main>
+
+<div id="tip" role="tooltip" hidden></div>
 <script type="module" src="recap.js"></script>
 </body>
 </html>
