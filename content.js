@@ -12,11 +12,13 @@
 
 const CHECKPOINT_MS = 60_000;
 const META_DELAY_MS = 3_000;
+const SWITCH_CHECK_MS = 2_000;
 
 let cur = null;      // current play: { key, id, s, d, l, meta, ended }
 let segStart = 0;    // performance.now() when the current playing segment began, 0 if not playing
 let checkpointTimer = 0;
 let metaTimer = 0;
+let lastSwitchCheck = 0;
 
 const tabTag = Math.random().toString(36).slice(2, 6);
 
@@ -47,6 +49,24 @@ function currentVideoId() {
     if (data && data.video_id) return String(data.video_id);
   } catch (_) { /* player API not ready */ }
   return new URLSearchParams(location.search).get('v');
+}
+
+// Position and duration within the current track. The YouTube player API is
+// track-relative; the <video> element may not be when tracks play gaplessly.
+function trackTime(media) {
+  try {
+    const t = page(player())?.getCurrentTime?.();
+    if (Number.isFinite(t)) return t;
+  } catch (_) { /* fall through */ }
+  return media.currentTime || 0;
+}
+
+function trackDuration(media) {
+  try {
+    const d = page(player())?.getDuration?.();
+    if (Number.isFinite(d) && d > 0) return Math.round(d);
+  } catch (_) { /* fall through */ }
+  return Number.isFinite(media.duration) ? Math.round(media.duration) : 0;
 }
 
 function readMeta() {
@@ -94,6 +114,8 @@ function refreshMeta() {
   if (!cur || currentVideoId() !== cur.id) return;
   const m = readMeta();
   if (m) cur.meta = m;
+  const media = player()?.querySelector('video');
+  if (media) cur.d = trackDuration(media) || cur.d;
 }
 
 function finishPlay() {
@@ -104,15 +126,15 @@ function finishPlay() {
   cur = null;
 }
 
-function startPlay(id, media) {
+function startPlay(id, media, alreadyPlayed = 0) {
   finishPlay();
-  const s = Date.now();
+  const s = Date.now() - Math.round(alreadyPlayed * 1000);
   cur = {
     key: 'p:' + s.toString(36) + '-' + tabTag,
     id,
     s,
-    d: Number.isFinite(media.duration) ? Math.round(media.duration) : 0,
-    l: 0,
+    d: trackDuration(media),
+    l: alreadyPlayed,
     meta: null,
     ended: false
   };
@@ -131,11 +153,34 @@ function onPlaying(e) {
   const id = currentVideoId();
   if (!id) return;
 
-  const replay = cur && cur.id === id && media.currentTime < 3 && cur.l >= threshold(cur.d);
+  const replay = cur && cur.id === id && trackTime(media) < 3 && cur.l >= threshold(cur.d);
   if (!cur || cur.id !== id || cur.ended || replay) startPlay(id, media);
-  if (!cur.d && Number.isFinite(media.duration)) cur.d = Math.round(media.duration);
+  if (!cur.d) cur.d = trackDuration(media);
 
-  segStart = performance.now();
+  segStart = lastSwitchCheck = performance.now();
+  scheduleCheckpoint();
+}
+
+// Autoplay and gapless playback move to the next track without pausing, so no
+// `playing` event fires. `timeupdate` fires anyway while playing; every couple
+// of seconds compare the track ID, and give the seconds already heard of the
+// new track to the new play rather than the old one.
+function onTimeUpdate(e) {
+  if (!segStart || !cur) return;
+  const now = performance.now();
+  if (now - lastSwitchCheck < SWITCH_CHECK_MS) return;
+  lastSwitchCheck = now;
+
+  const media = e.target;
+  if (!isMainMedia(media) || isAd()) return;
+  const id = currentVideoId();
+  if (!id || id === cur.id) return;
+
+  accumulate(true);
+  const into = Math.max(0, Math.min(trackTime(media), cur.l, SWITCH_CHECK_MS / 1000 + 1));
+  cur.l -= into;
+  startPlay(id, media, into);
+  segStart = now;
   scheduleCheckpoint();
 }
 
@@ -154,6 +199,7 @@ function onStop(e) {
 }
 
 document.addEventListener('playing', onPlaying, true);
+document.addEventListener('timeupdate', onTimeUpdate, true);
 for (const type of ['pause', 'waiting', 'ended', 'emptied', 'loadstart']) {
   document.addEventListener(type, onStop, true);
 }
