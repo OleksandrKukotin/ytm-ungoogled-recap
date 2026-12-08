@@ -42,6 +42,39 @@ function top(map, n, by = 'plays') {
     .map(({ seconds, ...rest }) => ({ ...rest, minutes: min(seconds) }));
 }
 
+// "A, B & C" -> ["A", "B", "C"]. YouTube Music joins artists with commas and a
+// localized "and" before the last one ("&" in English, "і" in Ukrainian, "и" in
+// Russian).
+const JOINERS = /\s*,\s+|\s+(?:&|і|и)\s+/u;
+
+/**
+ * Returns meta -> list of artists. Exact lists recorded from the player bar
+ * (meta.as) win. Otherwise the artist string is split, but names that exact
+ * lists have shown to be one artist ("Simon & Garfunkel", "Earth, Wind & Fire")
+ * are kept whole.
+ */
+export function artistSplitter(tracks) {
+  const known = new Set();
+  for (const m of Object.values(tracks)) for (const a of m.as || []) known.add(a);
+  const whole = [...known].filter((n) => JOINERS.test(n)).sort((a, b) => b.length - a.length);
+  const cache = new Map();
+
+  return (m) => {
+    if (m.as?.length) return m.as;
+    const str = (m.a || '').trim() || '(unknown)';
+    let out = cache.get(str);
+    if (out) return out;
+    let rest = str;
+    whole.forEach((n, i) => { rest = rest.split(n).join(`\u0001${i}\u0001`); });
+    out = rest.split(JOINERS)
+      .map((part) => part.trim().replace(/\u0001(\d+)\u0001/g, (_, i) => whole[i]))
+      .filter(Boolean);
+    out = [...new Set(out)];
+    cache.set(str, out);
+    return out;
+  };
+}
+
 export function yearsIn(plays) {
   return [...new Set(plays.map((p) => new Date(p.s).getFullYear()))].sort();
 }
@@ -56,14 +89,14 @@ export function buildReport(all, range = {}, limit = 50) {
   const from = range.from ?? -Infinity;
   const to = range.to ?? Infinity;
   const meta = (id) => tracks[id] || { t: id, a: '(unknown)', al: '' };
+  const artistsOf = artistSplitter(tracks);
 
   // First-ever appearance, over the whole history, for "discoveries".
   const firstArtist = new Map();
   const firstTrack = new Map();
   for (const p of plays) {
     if (!isCounted(p)) continue;
-    const a = meta(p.id).a;
-    if (!firstArtist.has(a)) firstArtist.set(a, p.s);
+    for (const a of artistsOf(meta(p.id))) if (!firstArtist.has(a)) firstArtist.set(a, p.s);
     if (!firstTrack.has(p.id)) firstTrack.set(p.id, p.s);
   }
 
@@ -93,7 +126,8 @@ export function buildReport(all, range = {}, limit = 50) {
     last = p.s;
 
     bump(byTrack, p.id, p.l, ok, { id: p.id, title: m.t, artist: m.a, album: m.al });
-    bump(byArtist, m.a, p.l, ok, { artist: m.a });
+    // A play counts in full for every artist on the track.
+    for (const a of artistsOf(m)) bump(byArtist, a, p.l, ok, { artist: a });
     if (m.al) bump(byAlbum, m.a + '\u0000' + m.al, p.l, ok, { album: m.al, artist: m.a });
     bump(byDay, day, p.l, ok, { date: day });
     bump(byMonth, monthKey(d), p.l, ok, { month: monthKey(d) });

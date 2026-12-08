@@ -76,9 +76,30 @@ function readMeta() {
     let art = '';
     const list = page(m).artwork;
     if (list && list.length) art = String(list[list.length - 1].src || '');
-    return { t: String(m.title), a: String(m.artist || ''), al: String(m.album || ''), art };
+    const meta = { t: String(m.title), a: String(m.artist || ''), al: String(m.album || ''), art };
+    const as = readArtists(meta.t);
+    if (as) meta.as = as;
+    return meta;
   } catch (_) {
     return null;
+  }
+}
+
+// The player bar links every artist to its channel separately, which is exact
+// where splitting the "A, B & C" string is a guess. Only trusted when the bar
+// shows the same title as mediaSession, i.e. it has caught up with the track.
+function readArtists(title) {
+  try {
+    const bar = document.querySelector('ytmusic-player-bar');
+    if (!bar) return null;
+    const shown = bar.querySelector('.title')?.textContent?.trim();
+    if (shown !== title) return null;
+    const names = [...bar.querySelectorAll('.byline a[href*="channel/"]')]
+      .map((a) => a.textContent.trim())
+      .filter(Boolean);
+    return names.length ? [...new Set(names)] : null;
+  } catch (_) {
+    return null; // page layout changed: fall back to splitting the string
   }
 }
 

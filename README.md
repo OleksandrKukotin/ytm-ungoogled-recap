@@ -73,17 +73,23 @@ Pick a year or *All time*, then download `report.json`.
 - A play **counts** once you have heard half the track or 4 minutes, whichever is
   less (the Last.fm rule). Anything shorter is a **skip**. Skips are stored too.
 - Ads (`#movie_player.ad-showing`) are ignored.
+- **Artists.** The exact list (`as`) comes from the player bar, where every
+  artist links to their own channel. Older records without it fall back to
+  splitting `"A, B & C"` (also the localized joiners `і` and `и`). Names that
+  an exact list has shown to be a single artist, like `Simon & Garfunkel`, are
+  kept whole. A play counts in full for every artist on the track.
 
 Data lives in `browser.storage.local`:
 
 | Key | Value |
 |---|---|
 | `p:<start>-<tab>` | `{ s: startEpochMs, id, d: durationSec, l: listenedSec }` |
-| `t:<videoId>` | `{ t: title, a: artist, al: album, art: artworkUrl }` |
+| `t:<videoId>` | `{ t: title, a: artist string, as: [artists], al: album, art: artworkUrl }` |
 
 ## Known limits
 
-- Artists are stored as YouTube Music shows them, so `A & B` is one artist.
+- A band whose name contains `&` or `,` can be split wrongly in old records,
+  until it is seen once in the player bar.
 - Only plays in this Firefox profile are seen. Phones and other devices are not
   (see the roadmap).
 
@@ -97,8 +103,8 @@ These rules apply to everything below:
   and export always works.
 
 ### 0.1: Polish the extension
-- [ ] A visual recap page (dashboard first, Wrapped-style story slides later).
-- [ ] Split multi-artist strings (`&`, `,`, localized joiners like `і`, `feat.`) into separate artists.
+- [x] A visual recap page (dashboard; Wrapped-style story slides later).
+- [x] Split multi-artist strings (`&`, `,`, localized joiners like `і`) into separate artists.
 - [ ] A UI to view and delete individual plays.
 - [ ] Settings: what counts as a play, and an optional reminder to export.
 
