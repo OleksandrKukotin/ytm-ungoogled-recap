@@ -50,9 +50,49 @@ jobs:
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
           WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
         run: |
-          npx --yes "$WEB_EXT" sign --source-dir src --ignore-files README.md updates.json \
-            --channel unlisted --artifacts-dir dist
+          if ! npx --yes "$WEB_EXT" sign --source-dir src --ignore-files README.md updates.json \
+               --channel unlisted --artifacts-dir dist; then
+            # The upload may have gone through before the failure (a network
+            # error while waiting for approval, or a rerun: "version already
+            # exists"). Wait for AMO to sign that version and download it.
+            echo "::warning::web-ext sign failed; fetching version $VERSION from AMO instead"
+            mkdir -p dist
+            node --input-type=module - "$VERSION" dist/amo.xpi <<'JS'
+          import crypto from 'node:crypto';
+          import fs from 'node:fs';
+          const [version, out] = process.argv.slice(-2);
+          const { WEB_EXT_API_KEY: key, WEB_EXT_API_SECRET: secret } = process.env;
+          const id = JSON.parse(fs.readFileSync('src/manifest.json')).browser_specific_settings.gecko.id;
+          const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+          const auth = () => {
+            const now = Math.floor(Date.now() / 1000);
+            const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ iss: key, jti: crypto.randomUUID(), iat: now, exp: now + 60 })}`;
+            return { Authorization: `JWT ${body}.${crypto.createHmac('sha256', secret).update(body).digest('base64url')}` };
+          };
+          const list = `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(id)}/versions/?filter=all_with_unlisted&page_size=50`;
+          for (let i = 0; i < 40; i++) {
+            const r = await fetch(list, { headers: auth() });
+            if (r.ok) {
+              const v = (await r.json()).results.find((x) => x.version === version);
+              console.log(`version ${version}: ${v ? v.file?.status : 'not found'}`);
+              if (v?.file?.status === 'public' && v.file.url) {
+                const f = await fetch(v.file.url, { headers: auth() });
+                if (!f.ok) throw new Error(`download failed: HTTP ${f.status}`);
+                fs.writeFileSync(out, Buffer.from(await f.arrayBuffer()));
+                process.exit(0);
+              }
+            } else {
+              console.log(`AMO API: HTTP ${r.status}`);
+            }
+            await new Promise((res) => setTimeout(res, 30_000));
+          }
+          console.error('gave up waiting for AMO to sign the version');
+          process.exit(1);
+          JS
+          fi
+          ls dist/*.xpi
           mv dist/*.xpi "ytm-ungoogled-recap-$VERSION.xpi"
+          unzip -l "ytm-ungoogled-recap-$VERSION.xpi" | grep -q 'META-INF/cose.sig' || { echo "::error::not signed"; exit 1; }
 
       - name: Attach to release
         run: |
