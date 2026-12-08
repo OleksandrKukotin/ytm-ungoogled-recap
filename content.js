@@ -227,7 +227,13 @@ function onPlaying(e) {
 // for a new track ID or a jump back to the start of a track already counted.
 // Seconds already heard of the new play go to it, not to the old one.
 function onTimeUpdate(e) {
-  if (!isPlaying || !cur) return;
+  if (!isPlaying || !cur) {
+    // Injected into a tab that is already playing (install, update or restart
+    // of the extension): no `playing` event comes until the next pause, and
+    // with autoplay maybe never. Start from the first timeupdate instead.
+    if (!e.target.paused) onPlaying(e);
+    return;
+  }
   const now = performance.now();
   if (now - lastSwitchCheck < SWITCH_CHECK_MS) return;
   lastSwitchCheck = now;
