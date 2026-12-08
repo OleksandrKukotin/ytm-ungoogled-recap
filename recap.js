@@ -131,6 +131,10 @@ function renderLists(r) {
   })), 'Nothing new in this period');
   $('discoveriesNote').textContent = r.totals.newArtists
     ? `${plural(r.totals.newArtists, 'artist')} you heard for the first time.` : '';
+  renderRank('turnedUp', r.turnedUp.map((t) => ({
+    name: t.title, sub: t.artist, value: t.turnedUp, valueLabel: nf.format(t.turnedUp),
+    tip: `turned up ${plural(t.turnedUp, 'time')} · ${plural(t.plays, 'play')}`
+  })), 'Nothing yet. Raise the volume on a track you love.');
   renderRank('mostSkipped', r.mostSkipped.map((t) => ({
     name: t.title, sub: t.artist, value: t.skips, valueLabel: nf.format(t.skips),
     tip: `${plural(t.skips, 'skip')} · ${plural(t.plays, 'full play')}`

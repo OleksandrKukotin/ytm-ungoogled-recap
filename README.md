@@ -69,7 +69,14 @@ Pick a year or *All time*, then download `report.json`.
   the page.
 - The track ID comes from the YouTube player API (`getVideoData`), with the `?v=`
   URL parameter as a fallback. Title, artist and album come from `navigator.mediaSession`.
-- Listening time is wall-clock time while the media is actually playing.
+- Listening time is wall-clock time while the media is actually playing **and
+  audible**. Time muted or at volume 0 is not counted.
+- **Turned up.** Raising the YouTube Music volume slider during a track marks
+  that play (`u: 1`). The slider value comes from the player API, so YouTube's
+  own loudness normalization doesn't count. Changes in the first 3 seconds of a
+  track and unmuting from 0 don't count either.
+- **Loops.** When repeat-one jumps back to the start of a track that already
+  counts, a new play begins, even without a pause.
 - A play **counts** once you have heard half the track or 4 minutes, whichever is
   less (the Last.fm rule). Anything shorter is a **skip**. Skips are stored too.
 - Ads (`#movie_player.ad-showing`) are ignored.
@@ -83,7 +90,7 @@ Data lives in `browser.storage.local`:
 
 | Key | Value |
 |---|---|
-| `p:<start>-<tab>` | `{ s: startEpochMs, id, d: durationSec, l: listenedSec }` |
+| `p:<start>-<tab>` | `{ s: startEpochMs, id, d: durationSec, l: listenedSec, u?: 1 }` (`u`: turned up) |
 | `t:<videoId>` | `{ t: title, a: artist string, as: [artists], al: album, art: artworkUrl }` |
 
 ## Known limits
@@ -105,6 +112,14 @@ These rules apply to everything below:
 ### 0.1: Polish the extension
 - [x] A visual recap page (dashboard; Wrapped-style story slides later).
 - [x] Split multi-artist strings (`&`, `,`, localized joiners like `і`) into separate artists.
+- [x] Don't count time with the sound off; record when you turn a track up ("Turned up" in the recap).
+- [x] Count repeat-one loops as separate plays.
+- [ ] **Like status.** Record the player bar's like button (*Liked*, *Disliked*,
+      *Unrated*) with each track. Recap ideas: the share of plays that were liked
+      tracks, your most-played tracks you never liked, and disliked tracks you
+      still play.
+- [ ] **On loop.** The longest run of the same track back to back, and the
+      tracks you loop most.
 - [ ] A UI to view and delete individual plays.
 - [ ] Settings: what counts as a play, and an optional reminder to export.
 
@@ -137,6 +152,11 @@ A small companion app for plays from the YouTube Music Android app.
       no changes to YouTube Music.
 - [ ] Use the same counting rules as the extension, stored locally in SQLite.
 - [ ] Sync through the same backends and encrypted format as the extension.
+- [ ] **System volume and output device.** Android exposes the media volume
+      (`AudioManager`) and where the sound goes: headphones, speaker or
+      Bluetooth. Recap ideas: "73% of your music in headphones", average volume
+      by hour, and turned up as on desktop.
+- [ ] Like status, where the YouTube Music notification exposes it.
 - [ ] Show a minimal recap on the phone; the full report stays on desktop.
 - [ ] Battery: event-driven only, no wake locks, sync batched with
       Android's WorkManager. Distributed as an APK in GitHub releases, and later on F-Droid.

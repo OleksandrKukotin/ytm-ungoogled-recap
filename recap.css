@@ -86,7 +86,7 @@ main > * { grid-column: span 12; }
 
 /* Highlights */
 .highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-#discoveriesNote { margin: -8px 0 14px; }
+#discoveriesNote, #turnedUpNote { margin: -8px 0 14px; }
 .hl-label { color: var(--ink-2); font-size: 12px; margin-bottom: 4px; }
 .hl-main { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
 .hl-sub { color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }

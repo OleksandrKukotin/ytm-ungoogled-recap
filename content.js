@@ -5,17 +5,23 @@
 // but they do pass through `document` in the capture phase, so a handful of
 // listeners is enough. While paused this script does nothing at all; while
 // playing it wakes once a minute to checkpoint the current play to storage.
+// Time with the sound off (muted or volume 0) is not counted as listening.
 //
 // Storage layout (browser.storage.local):
-//   p:<start36>-<rand>  { s: startEpochMs, id, d: durationSec, l: listenedSec }
-//   t:<id>              { t: title, a: artist, al: album, art: artworkUrl }
+//   p:<start36>-<rand>  { s: startEpochMs, id, d: durationSec, l: listenedSec, u?: 1 (turned up) }
+//   t:<id>              { t: title, a: artist, as: [artists], al: album, art: artworkUrl }
 
 const CHECKPOINT_MS = 60_000;
 const META_DELAY_MS = 3_000;
 const SWITCH_CHECK_MS = 2_000;
+const TURN_UP_MIN = 3;          // slider points (0-100) that count as "turned up"
+const TURN_UP_GRACE_MS = 3_000; // ignore volume changes right after a track starts
 
-let cur = null;      // current play: { key, id, s, d, l, meta, ended }
-let segStart = 0;    // performance.now() when the current playing segment began, 0 if not playing
+let cur = null;      // current play: { key, id, s, d, l, meta, ended, up }
+let isPlaying = false; // the media is playing, audible or not
+let segStart = 0;    // performance.now() when the current audible segment began, 0 if not counting
+let lastTrackTime = 0;
+let lastVolume = null;
 let checkpointTimer = 0;
 let metaTimer = 0;
 let lastSwitchCheck = 0;
@@ -69,6 +75,34 @@ function trackDuration(media) {
   return Number.isFinite(media.duration) ? Math.round(media.duration) : 0;
 }
 
+// The player API reports the user's slider (0-100) and mute button; the
+// <video> volume also moves with YouTube's loudness normalization, so it is
+// only a fallback.
+function sliderVolume(media) {
+  try {
+    const v = page(player())?.getVolume?.();
+    if (Number.isFinite(v)) return v;
+  } catch (_) { /* fall through */ }
+  return media.volume * 100;
+}
+
+function audible(media) {
+  if (media.muted || media.volume === 0) return false;
+  try {
+    if (page(player())?.isMuted?.()) return false;
+  } catch (_) { /* fall through */ }
+  return sliderVolume(media) > 0;
+}
+
+// Start or stop counting time to match whether the music can be heard.
+function syncSegment(media) {
+  if (isPlaying && audible(media)) {
+    if (!segStart) segStart = performance.now();
+  } else {
+    accumulate(true);
+  }
+}
+
 function readMeta() {
   try {
     const m = navigator.mediaSession && navigator.mediaSession.metadata;
@@ -106,7 +140,7 @@ function readArtists(title) {
 function save() {
   if (!cur || cur.l < 1) return;
   const items = {
-    [cur.key]: { s: cur.s, id: cur.id, d: cur.d, l: Math.round(cur.l) }
+    [cur.key]: { s: cur.s, id: cur.id, d: cur.d, l: Math.round(cur.l), ...(cur.up ? { u: 1 } : {}) }
   };
   if (cur.meta) items['t:' + cur.id] = cur.meta;
   browser.storage.local.set(items).catch(() => {});
@@ -122,7 +156,7 @@ function accumulate(stop) {
 function scheduleCheckpoint() {
   clearTimeout(checkpointTimer);
   checkpointTimer = setTimeout(() => {
-    if (!segStart) return;
+    if (!isPlaying) return;
     accumulate(false);
     refreshMeta();
     save();
@@ -157,7 +191,8 @@ function startPlay(id, media, alreadyPlayed = 0) {
     d: trackDuration(media),
     l: alreadyPlayed,
     meta: null,
-    ended: false
+    ended: false,
+    up: false
   };
   // mediaSession is updated a moment after the track switches; read it later.
   clearTimeout(metaTimer);
@@ -178,16 +213,21 @@ function onPlaying(e) {
   if (!cur || cur.id !== id || cur.ended || replay) startPlay(id, media);
   if (!cur.d) cur.d = trackDuration(media);
 
-  segStart = lastSwitchCheck = performance.now();
+  isPlaying = true;
+  lastSwitchCheck = performance.now();
+  lastTrackTime = trackTime(media);
+  lastVolume = sliderVolume(media);
+  syncSegment(media);
   scheduleCheckpoint();
 }
 
 // Autoplay and gapless playback move to the next track without pausing, so no
-// `playing` event fires. `timeupdate` fires anyway while playing; every couple
-// of seconds compare the track ID, and give the seconds already heard of the
-// new track to the new play rather than the old one.
+// `playing` event fires, and repeat-one may jump back to the start the same
+// way. `timeupdate` fires anyway while playing; every couple of seconds check
+// for a new track ID or a jump back to the start of a track already counted.
+// Seconds already heard of the new play go to it, not to the old one.
 function onTimeUpdate(e) {
-  if (!segStart || !cur) return;
+  if (!isPlaying || !cur) return;
   const now = performance.now();
   if (now - lastSwitchCheck < SWITCH_CHECK_MS) return;
   lastSwitchCheck = now;
@@ -195,19 +235,38 @@ function onTimeUpdate(e) {
   const media = e.target;
   if (!isMainMedia(media) || isAd()) return;
   const id = currentVideoId();
-  if (!id || id === cur.id) return;
+  const t = trackTime(media);
+  const switched = id && id !== cur.id;
+  const looped = !switched && t < 5 && t < lastTrackTime - 5 && cur.l >= threshold(cur.d);
+  lastTrackTime = t;
+  if (!switched && !looped) return;
 
   accumulate(true);
-  const into = Math.max(0, Math.min(trackTime(media), cur.l, SWITCH_CHECK_MS / 1000 + 1));
+  const into = Math.max(0, Math.min(t, cur.l, SWITCH_CHECK_MS / 1000 + 1));
   cur.l -= into;
-  startPlay(id, media, into);
-  segStart = now;
+  startPlay(switched ? id : cur.id, media, into);
+  syncSegment(media);
   scheduleCheckpoint();
+}
+
+function onVolumeChange(e) {
+  const media = e.target;
+  if (!isMainMedia(media) || !cur) return;
+  syncSegment(media);
+  const v = sliderVolume(media);
+  // Raising the slider during a track is a strong "I like this" signal.
+  // Coming up from 0 is unmuting, not turning up.
+  if (lastVolume > 0 && v >= lastVolume + TURN_UP_MIN && isPlaying &&
+      Date.now() - cur.s > TURN_UP_GRACE_MS && !media.muted) {
+    cur.up = true;
+  }
+  lastVolume = v;
 }
 
 function onStop(e) {
   if (!isMainMedia(e.target) || !cur) return;
   clearTimeout(checkpointTimer);
+  isPlaying = false;
   accumulate(true);
   if (e.type === 'ended') {
     refreshMeta();
@@ -221,6 +280,7 @@ function onStop(e) {
 
 document.addEventListener('playing', onPlaying, true);
 document.addEventListener('timeupdate', onTimeUpdate, true);
+document.addEventListener('volumechange', onVolumeChange, true);
 for (const type of ['pause', 'waiting', 'ended', 'emptied', 'loadstart']) {
   document.addEventListener(type, onStop, true);
 }

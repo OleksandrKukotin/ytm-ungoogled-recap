@@ -109,7 +109,7 @@ export function buildReport(all, range = {}, limit = 50) {
   const byHour = Array(24).fill(0);
   const byWeekday = Array(7).fill(0);
   const heat = Array.from({ length: 7 }, () => Array(24).fill(0));
-  let totalSec = 0, counted = 0, skipped = 0, first = null, last = null;
+  let totalSec = 0, counted = 0, skipped = 0, turnedUp = 0, first = null, last = null;
 
   for (const p of plays) {
     if (p.s < from || p.s >= to) continue;
@@ -125,7 +125,8 @@ export function buildReport(all, range = {}, limit = 50) {
     first ??= p.s;
     last = p.s;
 
-    bump(byTrack, p.id, p.l, ok, { id: p.id, title: m.t, artist: m.a, album: m.al });
+    const te = bump(byTrack, p.id, p.l, ok, { id: p.id, title: m.t, artist: m.a, album: m.al, turnedUp: 0 });
+    if (p.u) { te.turnedUp++; turnedUp++; }
     // A play counts in full for every artist on the track.
     for (const a of artistsOf(m)) bump(byArtist, a, p.l, ok, { artist: a });
     if (m.al) bump(byAlbum, m.a + '\u0000' + m.al, p.l, ok, { album: m.al, artist: m.a });
@@ -175,7 +176,8 @@ export function buildReport(all, range = {}, limit = 50) {
       activeDays: days.length,
       avgMinutesPerActiveDay: days.length ? min(totalSec / days.length) : 0,
       newArtists: newArtists.size,
-      newTracks: newTracks.size
+      newTracks: newTracks.size,
+      turnedUp
     },
     highlights: {
       longestStreak: streak,
@@ -192,6 +194,8 @@ export function buildReport(all, range = {}, limit = 50) {
     topAlbums: top(byAlbum, limit),
     discoveries: top(new Map([...byArtist].filter(([a]) => newArtists.has(a))), limit, 'seconds'),
     mostSkipped: top(byTrack, 20, 'skips').filter((t) => t.skips > 0),
+    // Tracks whose volume you raised while they played.
+    turnedUp: top(byTrack, 20, 'turnedUp').filter((t) => t.turnedUp > 0),
     timeline: {
       byMonth: [...byMonth.values()].sort((a, b) => (a.month < b.month ? -1 : 1))
         .map((e) => ({ month: e.month, minutes: min(e.seconds), plays: e.plays })),
