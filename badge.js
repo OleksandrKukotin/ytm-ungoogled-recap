@@ -10,7 +10,8 @@ export async function updateBadge() {
     if (due) await browser.action.setBadgeBackgroundColor({ color: '#257de0' });
     // browser.i18n: the event page follows Firefox's language, not the page choice.
     await browser.action.setTitle({ title: due ? browser.i18n.getMessage('badgeTitle') : null });
-  } catch (_) {
+  } catch (err) {
     // no badge where the browser has none (Firefox for Android)
+    globalThis.ytmLog?.info('no badge', { message: String(err && err.message || err) });
   }
 }

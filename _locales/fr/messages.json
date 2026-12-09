@@ -475,5 +475,14 @@
   },
   "reminderDays_other": {
     "message": "Dernier export il y a $1 jours. Exportez vos données depuis la page du bilan."
+  },
+  "debugLog": {
+    "message": "Télécharger le journal de débogage"
+  },
+  "debugLogHint": {
+    "message": "Un enregistrement local de ce qu’a fait l’extension ces 7 derniers jours, à joindre à un rapport de bug. Identifiants de pistes et horaires, sans titres."
+  },
+  "debugLogEmpty": {
+    "message": "Le journal de débogage est vide"
   }
 }

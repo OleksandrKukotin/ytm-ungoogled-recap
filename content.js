@@ -12,6 +12,7 @@
 //   t:<id>              { t: title, a: artist, as: [artists], al: album, art: artworkUrl,
 //                         lk?: 'liked' | 'disliked' | 'unrated' }
 //   c:<image URL>       small square cover, a data URL (see cover.js)
+//   l:<start36>-<tab>   this tab's debug log (see log.js): track IDs and numbers
 //
 // Network: once per new album cover, a copy of the image YouTube Music is
 // already showing is fetched from Google's image server, without cookies or
@@ -31,8 +32,12 @@ let lastVolume = null;
 let checkpointTimer = 0;
 let metaTimer = 0;
 let lastSwitchCheck = 0;
+let wasAudible = true;   // for the log only
 
 const tabTag = Math.random().toString(36).slice(2, 6);
+const NO_LOG = { info() {}, warn() {}, error() {}, flush() {} };
+const log = globalThis.YTMLog ? globalThis.YTMLog.create('content', { tag: tabTag }) : NO_LOG;
+const r1 = (x) => Math.round(x * 10) / 10;
 
 function page(obj) {
   // Firefox content scripts see page objects through Xray wrappers; page-defined
@@ -102,7 +107,12 @@ function audible(media) {
 
 // Start or stop counting time to match whether the music can be heard.
 function syncSegment(media) {
-  if (isPlaying && audible(media)) {
+  const heard = audible(media);
+  if (isPlaying && cur && heard !== wasAudible) {
+    log.info(heard ? 'sound on, counting' : 'sound off, not counting', { muted: media.muted, vol: Math.round(sliderVolume(media)) });
+    wasAudible = heard;
+  }
+  if (isPlaying && heard) {
     if (!segStart) segStart = performance.now();
   } else {
     accumulate(true);
@@ -128,6 +138,7 @@ function readMeta() {
 // where splitting the "A, B & C" string is a guess, and it holds the like
 // button. Only trusted when the bar shows the same title as mediaSession,
 // i.e. it has caught up with the track.
+let barWarned = false;
 const LIKE_STATUS = { LIKE: 'liked', DISLIKE: 'disliked', INDIFFERENT: 'unrated' };
 
 function readPlayerBar(title) {
@@ -141,8 +152,10 @@ function readPlayerBar(title) {
     if (names.length) out.as = [...new Set(names)];
     const lk = LIKE_STATUS[bar.querySelector('ytmusic-like-button-renderer')?.getAttribute('like-status')];
     if (lk) out.lk = lk;
-  } catch (_) {
+  } catch (err) {
     // page layout changed: artists fall back to splitting the string
+    if (!barWarned) log.error('player bar unreadable', err);
+    barWarned = true;
   }
   return out;
 }
@@ -153,7 +166,7 @@ function save() {
     [cur.key]: { s: cur.s, id: cur.id, d: cur.d, l: Math.round(cur.l), ...(cur.up ? { u: 1 } : {}) }
   };
   if (cur.meta) items['t:' + cur.id] = cur.meta;
-  browser.storage.local.set(items).catch(() => {});
+  browser.storage.local.set(items).catch((err) => log.error('save failed', err));
 }
 
 function accumulate(stop) {
@@ -186,7 +199,7 @@ async function cacheCover(art) {
   try {
     if ((await browser.storage.local.get(key))[key]) return;
     const res = await fetch(C.fetchUrl(art), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'force-cache' });
-    if (!res.ok) return;
+    if (!res.ok) { log.warn('cover not fetched', { status: res.status }); return; }
     const img = await createImageBitmap(await res.blob());
     const { x, y, side } = C.crop(art, img.width, img.height);
     const canvas = new OffscreenCanvas(C.SIZE, C.SIZE);
@@ -202,8 +215,10 @@ async function cacheCover(art) {
       r.readAsDataURL(blob);
     });
     await browser.storage.local.set({ [key]: url });
-  } catch (_) {
+    log.info('cover cached', { bytes: url.length });
+  } catch (err) {
     // stays in coversTried: no retry every minute
+    log.warn('cover failed', { message: String(err && err.message || err) });
   }
 }
 
@@ -211,7 +226,9 @@ function refreshMeta() {
   // Only trust mediaSession while this track is still the one playing.
   if (!cur || currentVideoId() !== cur.id) return;
   const m = readMeta();
+  if (!m && !cur.meta) log.info('no metadata yet', { id: cur.id });
   if (m) {
+    if (!cur.meta) log.info('metadata', { id: cur.id, lk: m.lk, artists: m.as ? m.as.length : 0, art: !!m.art });
     cur.meta = m;
     if (m.art) cacheCover(m.art);
   }
@@ -223,6 +240,10 @@ function finishPlay() {
   if (!cur) return;
   accumulate(true);
   save();
+  log.info('play end', { key: cur.key, id: cur.id, l: r1(cur.l), d: cur.d, ended: cur.ended });
+  // The 7 s question: a play may run a bit over (time is counted between events),
+  // more than that is a bug.
+  if (cur.d && cur.l > cur.d + 3) log.warn('listened longer than the track', { key: cur.key, l: r1(cur.l), d: cur.d });
   clearTimeout(metaTimer);
   cur = null;
 }
@@ -240,6 +261,7 @@ function startPlay(id, media, alreadyPlayed = 0) {
     ended: false,
     up: false
   };
+  log.info('play start', { key: cur.key, id, d: cur.d, credited: r1(alreadyPlayed) });
   // mediaSession is updated a moment after the track switches; read it later.
   clearTimeout(metaTimer);
   metaTimer = setTimeout(refreshMeta, META_DELAY_MS);
@@ -251,17 +273,20 @@ function threshold(d) {
 
 function onPlaying(e, injected = false) {
   const media = e.target;
-  if (!isMainMedia(media) || isAd()) return;
+  if (!isMainMedia(media)) return;
+  if (isAd()) { if (e.type === 'playing') log.info('ad'); return; }
   const id = currentVideoId();
-  if (!id) return;
+  if (!id) { if (e.type === 'playing') log.warn('playing, but no video ID'); return; }
 
   const replay = cur && cur.id === id && trackTime(media) < 3 && cur.l >= threshold(cur.d);
+  if (injected) log.info('injected mid-track', { id, t: r1(trackTime(media)) });
+  if (replay) log.info('replay from the start', { id });
   if (!cur || cur.id !== id || cur.ended || replay) {
     // A script injected mid-track (see onTimeUpdate) credits what has played
     // so far, so the play keeps its real start time. If the previous script
     // instance already saved part of it, the report merges the two.
     startPlay(id, media, injected ? Math.max(0, trackTime(media)) : 0);
-  }
+  } else if (!isPlaying) log.info('playing', { id, t: r1(trackTime(media)) });
   if (!cur.d) cur.d = trackDuration(media);
 
   isPlaying = true;
@@ -300,6 +325,7 @@ function onTimeUpdate(e) {
 
   accumulate(true);
   const into = Math.max(0, Math.min(t, cur.l, SWITCH_CHECK_MS / 1000 + 1));
+  log.info(switched ? 'track switch' : 'loop', { from: cur.id, to: id, t: r1(t), into: r1(into), l: r1(cur.l) });
   cur.l -= into;
   startPlay(switched ? id : cur.id, media, into);
   syncSegment(media);
@@ -315,6 +341,7 @@ function onVolumeChange(e) {
   // Coming up from 0 is unmuting, not turning up.
   if (lastVolume > 0 && v >= lastVolume + TURN_UP_MIN && isPlaying &&
       Date.now() - cur.s > TURN_UP_GRACE_MS && !media.muted) {
+    if (!cur.up) log.info('turned up', { id: cur.id, from: Math.round(lastVolume), to: Math.round(v) });
     cur.up = true;
   }
   lastVolume = v;
@@ -323,6 +350,7 @@ function onVolumeChange(e) {
 function onStop(e) {
   if (!isMainMedia(e.target) || !cur) return;
   clearTimeout(checkpointTimer);
+  if (isPlaying) log.info(e.type, { id: cur.id, t: r1(trackTime(e.target)), l: r1(cur.l + (segStart ? (performance.now() - segStart) / 1000 : 0)) });
   isPlaying = false;
   accumulate(true);
   if (e.type === 'ended') {
@@ -341,10 +369,13 @@ document.addEventListener('volumechange', onVolumeChange, true);
 for (const type of ['pause', 'waiting', 'ended', 'emptied', 'loadstart']) {
   document.addEventListener(type, onStop, true);
 }
-window.addEventListener('pagehide', finishPlay);
+window.addEventListener('pagehide', () => { finishPlay(); log.flush(); });
 
 // Liking or disliking mid-track: re-read the like button once it has updated.
 document.addEventListener('click', (e) => {
   if (!cur || !e.target.closest?.('ytmusic-like-button-renderer')) return;
+  log.info('like button clicked');
   setTimeout(() => { refreshMeta(); save(); }, 500);
 }, true);
+
+log.info('loaded', { tab: tabTag });

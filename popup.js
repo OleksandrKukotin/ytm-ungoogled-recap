@@ -1,6 +1,10 @@
 import { buildReport, exportStatus } from './stats.js';
 import { initI18n, num, t, tn } from './i18n.js';
 
+const log = globalThis.ytmLog = globalThis.YTMLog.create('popup');
+addEventListener('error', (e) => log.error('uncaught', e.error || e.message));
+addEventListener('unhandledrejection', (e) => log.error('unhandled rejection', e.reason));
+
 await initI18n();
 
 const y = new Date().getFullYear();

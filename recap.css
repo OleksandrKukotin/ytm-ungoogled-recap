@@ -141,6 +141,8 @@ td + td, th + th { text-align: right; }
 
 /* Data */
 .data-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.data-actions.debug { margin-top: 12px; }
+.data-actions.debug .muted { font-size: 13px; line-height: 1.45; flex: 1 1 18rem; }
 #status { color: var(--ink-2); }
 
 #tip {

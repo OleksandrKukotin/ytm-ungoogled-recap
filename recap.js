@@ -2,6 +2,11 @@ import { DEFAULT_SETTINGS, buildReport, exportStatus, isCounted, readSettings, s
 import { updateBadge } from './badge.js';
 import { chosenLang, initI18n, lang, num, t, tn } from './i18n.js';
 
+const Log = globalThis.YTMLog;
+const log = globalThis.ytmLog = Log.create('recap');
+addEventListener('error', (e) => log.error('uncaught', e.error || e.message));
+addEventListener('unhandledrejection', (e) => log.error('unhandled rejection', e.reason));
+
 await initI18n();
 
 const $ = (id) => document.getElementById(id);
@@ -325,6 +330,7 @@ async function deletePlays(plays) {
   undoItems = Object.fromEntries(keys.filter((k) => all[k]).map((k) => [k, all[k]]));
   await browser.storage.local.set(Object.fromEntries(keys.map((k) => [tombstoneKey(k), { at }])));
   await browser.storage.local.remove(keys);
+  log.info('deleted', { plays: plays.length, keys });
   await load();
   toast(tn('deletedPlays', plays.length), true);
 }
@@ -335,6 +341,7 @@ async function undoDelete() {
   undoItems = null;
   await browser.storage.local.set(items);
   await browser.storage.local.remove(Object.keys(items).map(tombstoneKey));
+  log.info('undo delete', { keys: Object.keys(items) });
   await load();
   toast(tn('restoredRecords', Object.keys(items).length), false);
 }
@@ -363,7 +370,9 @@ function renderSettings() {
 }
 
 async function saveSettings(next) {
-  await browser.storage.local.set({ settings: readSettings(next) });
+  const settings = readSettings(next);
+  log.info('settings', settings);
+  await browser.storage.local.set({ settings });
   await load();
   updateBadge();
 }
@@ -453,20 +462,40 @@ async function load() {
   render();
 }
 
+// Everything known about this copy of the extension, then every log by time.
+async function downloadLog() {
+  await log.flush();
+  const stored = await browser.storage.local.get(null);
+  const { plays, tracks } = splitStorage(stored);
+  const count = (p) => Object.keys(stored).filter((k) => k.startsWith(p)).length;
+  const header = [
+    `# YTM Ungoogled Recap v${browser.runtime.getManifest().version} debug log, ${new Date().toISOString()}`,
+    `# ${navigator.userAgent}`,
+    `# language ${lang}, settings ${JSON.stringify(readSettings(stored.settings))}`,
+    `# ${plays.length} plays, ${Object.keys(tracks).length} tracks, ${count('d:')} deleted, ${count('c:')} covers, last export ${stored.lastExport ? new Date(stored.lastExport).toISOString() : 'never'}`,
+    ''
+  ];
+  if (!count('l:')) { toast(t('debugLogEmpty'), false); return; }
+  const url = URL.createObjectURL(new Blob([Log.format(stored, header)], { type: 'text/plain' }));
+  el('a', { href: url, download: `ytm-recap-debug-${new Date().toISOString().slice(0, 10)}.txt` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 $('period').addEventListener('change', () => { playsShown = PLAYS_PAGE; render(); });
 $('version').textContent = 'v' + browser.runtime.getManifest().version;
 $('lang').value = chosenLang();
 $('lang').addEventListener('change', () => {
+  log.info('language', { lang: $('lang').value });
   localStorage.setItem('lang', $('lang').value);
   location.reload();
 });
 $('download').addEventListener('click', () => download(`ytm-recap-${$('period').value}.json`, report));
 $('export').addEventListener('click', async () => {
-  // Covers stay out: they are a cache, and would make the file many times larger.
-  download(`ytm-raw-${new Date().toISOString().slice(0, 10)}.json`, {
-    format: 'ytm-ungoogled-recap/1',
-    data: Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('c:')))
-  });
+  // Covers and debug logs stay out: a cache would make the file many times
+  // larger, and logs are about the extension, not your listening.
+  const data = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('c:') && !k.startsWith('l:')));
+  download(`ytm-raw-${new Date().toISOString().slice(0, 10)}.json`, { format: 'ytm-ungoogled-recap/1', data });
+  log.info('export', { keys: Object.keys(data).length });
   await browser.storage.local.set({ lastExport: Date.now() });
   all.lastExport = Date.now();
   renderSettings();
@@ -483,12 +512,15 @@ $('import').addEventListener('change', async (e) => {
     // Merge: same keys overwrite, nothing is deleted. Tombstones (d:) in the
     // file or here keep deleted plays deleted.
     await browser.storage.local.set(items);
+    log.info('import', { file: Object.keys(data).length, kept: Object.keys(items).length, format: parsed.format });
     await load();
     $('status').textContent = tn('importedEntries', Object.keys(items).length);
   } catch (err) {
+    log.error('import failed', err);
     $('status').textContent = t('importFailed', err.message);
   }
   e.target.value = '';
 });
+$('debugLog').addEventListener('click', downloadLog);
 
 load();

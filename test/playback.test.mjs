@@ -7,6 +7,8 @@ import vm from 'node:vm';
 
 const src = fs.readFileSync(new URL('../content.js', import.meta.url), 'utf8');
 const coverSrc = fs.readFileSync(new URL('../cover.js', import.meta.url), 'utf8');
+const logSrc = fs.readFileSync(new URL('../log.js', import.meta.url), 'utf8');
+const quiet = { debug() {}, info() {}, warn() {}, error() {}, log() {} };
 
 function harness(tracks, { bar = null, art = null, extra = {} } = {}) {
   let now = 5000;
@@ -27,7 +29,7 @@ function harness(tracks, { bar = null, art = null, extra = {} } = {}) {
     isMuted: () => st.muted,
   };
   const ctx = {
-    console, Math, Number, String, Object, URL, URLSearchParams, HTMLMediaElement, Promise, Set,
+    console: quiet, Math, Number, String, Object, URL, URLSearchParams, HTMLMediaElement, Promise, Set,
     Date: class extends Date { static now() { return 1.8e12 + now; } },
     performance: { now: () => now },
     setTimeout: (f, ms) => { timers.push({ at: now + ms, f }); return timers.length; },
@@ -47,6 +49,7 @@ function harness(tracks, { bar = null, art = null, extra = {} } = {}) {
     ...extra,
   };
   vm.createContext(ctx);
+  vm.runInContext(logSrc, ctx);
   vm.runInContext(coverSrc, ctx);
   vm.runInContext(src, ctx);
   const fire = (type, target = media) => handlers[type]({ type, target });
@@ -64,7 +67,8 @@ function harness(tracks, { bar = null, art = null, extra = {} } = {}) {
   };
   const plays = () => Object.entries(store).filter(([k]) => k.startsWith('p:')).map(([, v]) => v);
   const mute = (on) => { st.muted = on; media.muted = on; fire('volumechange'); };
-  return { fire, tick, st, plays, store, mute, clock: () => 1.8e12 + now };
+  const logged = () => Object.entries(store).filter(([k]) => k.startsWith('l:')).flatMap(([, v]) => v.e);
+  return { fire, tick, st, plays, store, mute, logged, clock: () => 1.8e12 + now };
 }
 
 test('gapless autoplay splits tracks', () => {
@@ -161,4 +165,21 @@ test('covers: one small copy per album image, fetched without cookies', async ()
   assert.equal(h.store['c:https://i.ytimg.com/vi/V/sddefault.jpg'], 'data:image/webp;base64,AAAA');
   // The video thumbnail is cropped to the middle of its 16:9 picture: 360 px square.
   assert.deepEqual(draws[1].slice(1, 5), [140, 60, 360, 360]);
+});
+
+test('the debug log follows playback', () => {
+  const h = harness([{ id: 'A', d: 200 }, { id: 'B', d: 180 }]);
+  h.fire('playing'); h.tick(60);
+  h.mute(true); h.tick(10); h.mute(false);
+  h.tick(200); h.fire('pause'); h.tick(10);
+  const msgs = h.logged().map((e) => e[2]);
+  for (const m of ['loaded', 'play start', 'sound off, not counting', 'sound on, counting', 'track switch', 'play end', 'pause']) {
+    assert.ok(msgs.includes(m), m);
+  }
+  const sw = h.logged().find((e) => e[2] === 'track switch')[3];
+  assert.equal(sw.from, 'A');
+  assert.equal(sw.to, 'B');
+  assert.ok(!msgs.includes('listened longer than the track'));
+  // the log never holds titles
+  assert.ok(!JSON.stringify(h.logged()).includes('T-A'));
 });

@@ -6,6 +6,7 @@
 <title>YTM Ungoogled Recap</title>
 <link rel="stylesheet" href="recap.css">
 <script src="theme.js"></script>
+<script src="log.js"></script>
 <script src="cover.js"></script>
 </head>
 <body>
@@ -117,6 +118,10 @@
       <button id="importBtn" data-i18n="importRaw">Import raw data</button>
       <input id="import" type="file" accept=".json" hidden>
       <span id="status"></span>
+    </div>
+    <div class="data-actions debug">
+      <button id="debugLog" data-i18n="debugLog">Download debug log</button>
+      <span class="muted" data-i18n="debugLogHint">A local record of what the extension did over the last 7 days, to attach to a bug report. Track IDs and times, no titles.</span>
     </div>
   </section>
 </main>

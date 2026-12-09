@@ -119,6 +119,17 @@ Data lives in `browser.storage.local`:
 | `c:<image URL>` | A 96×96 WebP cover as a data URL. A cache: left out of the raw export. |
 | `settings` | `{ countPercent: 50, countMinutes: 4, exportEveryDays: 30 }` (the defaults) |
 | `lastExport` | epoch ms of the last **Export raw data** |
+| `l:<start>-<id>` | A debug log, one per tab or page: `{ src, v: version, e: [[ms, level, message, data?]] }`. Up to 500 entries each, kept 7 days, track IDs and numbers only. Left out of the raw export. |
+
+### Debugging
+
+Every part of the extension writes a short log: when a play starts and ends,
+track switches and loops, pauses, sound off and on, covers, and any error. It
+stays on your device. To report a bug, click **Download debug log** in *Your
+data* and attach the text file, after reading it if you like. The same lines
+appear in the browser console (*Debug* level) with the prefix `[ytm-recap]`:
+the YouTube Music tab's console for playback, `about:debugging` → *Inspect* for
+the background page.
 
 ## Known limits
 
@@ -145,6 +156,7 @@ These rules apply to everything below:
 - [x] **On loop.** The longest run of the same track back to back, and the tracks you loop most.
 - [x] View and delete individual plays (with undo), with album covers cached locally.
 - [x] Settings: what counts as a play, and an optional reminder to export (a "!" on the toolbar icon).
+- [x] A local debug log, downloadable for bug reports.
 
 ### 0.2: Multi-device sync
 Plays are append-only and have unique keys, so merging devices is a set union:
