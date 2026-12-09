@@ -96,6 +96,7 @@ Pick a year or *All time*, then download `report.json`.
   already saved part of that playback, the report merges the two records.
 - A play **counts** once you have heard half the track or 4 minutes, whichever is
   less (the Last.fm rule). Anything shorter is a **skip**. Skips are stored too.
+  Both numbers can be changed in **Settings**; the change applies to the whole history.
 - Ads (`#movie_player.ad-showing`) are ignored.
 - **Artists.** The exact list (`as`) comes from the player bar, where every
   artist links to their own channel. Older records without it fall back to
@@ -111,6 +112,8 @@ Data lives in `browser.storage.local`:
 | `t:<videoId>` | `{ t: title, a: artist string, as: [artists], al: album, art: artworkUrl, lk: 'liked' \| 'disliked' \| 'unrated' }` |
 | `d:<start>-<tab>` | `{ at: deletedEpochMs }`: the play with the same key was deleted. It stays deleted when an old export is imported. |
 | `c:<image URL>` | A 96×96 WebP cover as a data URL. A cache: left out of the raw export. |
+| `settings` | `{ countPercent: 50, countMinutes: 4, exportEveryDays: 30 }` (the defaults) |
+| `lastExport` | epoch ms of the last **Export raw data** |
 
 ## Known limits
 
@@ -136,7 +139,7 @@ These rules apply to everything below:
 - [x] **Like status** (*Liked*, *Disliked*, *Unrated*): the share of liked plays, tracks played a lot but never liked, and disliked tracks still played.
 - [x] **On loop.** The longest run of the same track back to back, and the tracks you loop most.
 - [x] View and delete individual plays (with undo), with album covers cached locally.
-- [ ] Settings: what counts as a play, and an optional reminder to export.
+- [x] Settings: what counts as a play, and an optional reminder to export (a "!" on the toolbar icon).
 
 ### 0.2: Multi-device sync
 Plays are append-only and have unique keys, so merging devices is a set union:

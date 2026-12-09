@@ -1,4 +1,5 @@
-import { buildReport, isCounted, splitStorage, tombstoneKey, yearsIn } from './stats.js';
+import { DEFAULT_SETTINGS, buildReport, exportStatus, isCounted, readSettings, splitStorage, tombstoneKey, yearsIn } from './stats.js';
+import { updateBadge } from './badge.js';
 
 const $ = (id) => document.getElementById(id);
 const nf = new Intl.NumberFormat('en');
@@ -279,12 +280,13 @@ function matchingPlays() {
 
 function renderPlays() {
   const rows = matchingPlays();
+  const settings = readSettings(all.settings);
   const searching = !!$('playSearch').value.trim();
   $('playCount').textContent = searching ? `${plural(rows.length, 'match', 'matches')}` : plural(rows.length, 'play');
   $('deleteMatching').hidden = !searching || !rows.length;
   $('deleteMatching').textContent = `Delete ${plural(rows.length, 'matching play')}`;
   $('plays').replaceChildren(...(rows.length ? rows.slice(0, playsShown).map(({ p, m }) => {
-    const skip = !isCounted(p);
+    const skip = !isCounted(p, settings);
     const del = el('button', { class: 'del', title: 'Delete this play', 'aria-label': `Delete play of ${m.t}, ${fmtWhen(p.s)}` }, '✕');
     del.addEventListener('click', () => deletePlays([p]));
     return el('li', {},
@@ -339,6 +341,34 @@ $('deleteMatching').addEventListener('click', () => {
 });
 $('undo').addEventListener('click', undoDelete);
 
+// ---------- settings ----------
+
+function renderSettings() {
+  const s = readSettings(all.settings);
+  $('countPercent').value = s.countPercent;
+  $('countMinutes').value = s.countMinutes;
+  $('exportEvery').value = String(s.exportEveryDays);
+  const ex = exportStatus(all);
+  $('lastExport').textContent = (all.lastExport
+    ? `Last export: ${new Date(all.lastExport).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}.`
+    : 'Not exported yet.') + (ex.due ? ' Time for a new one.' : '');
+}
+
+async function saveSettings(next) {
+  await browser.storage.local.set({ settings: readSettings(next) });
+  await load();
+  updateBadge();
+}
+
+for (const id of ['countPercent', 'countMinutes', 'exportEvery']) {
+  $(id).addEventListener('change', () => saveSettings({
+    countPercent: Number($('countPercent').value),
+    countMinutes: Number($('countMinutes').value),
+    exportEveryDays: Number($('exportEvery').value)
+  }));
+}
+$('resetSettings').addEventListener('click', () => saveSettings(DEFAULT_SETTINGS));
+
 // ---------- tooltip (one element, delegated) ----------
 
 const tip = $('tip');
@@ -379,8 +409,8 @@ function render() {
   report = buildReport(all, range(value));
   renderPlays();
   const empty = !report.totals.plays && !report.totals.skips;
-  for (const s of $('main').children) s.hidden = empty;
-  $('main').lastElementChild.hidden = false; // "Your data" stays visible
+  renderSettings();
+  for (const s of $('main').children) s.hidden = empty && !s.classList.contains('keep');
   $('emptyState')?.remove();
   if (empty) {
     $('main').prepend(el('p', { class: 'empty-state', id: 'emptyState' },
@@ -417,12 +447,17 @@ async function load() {
 
 $('period').addEventListener('change', () => { playsShown = PLAYS_PAGE; render(); });
 $('download').addEventListener('click', () => download(`ytm-recap-${$('period').value}.json`, report));
-$('export').addEventListener('click', () =>
+$('export').addEventListener('click', async () => {
   // Covers stay out: they are a cache, and would make the file many times larger.
   download(`ytm-raw-${new Date().toISOString().slice(0, 10)}.json`, {
     format: 'ytm-ungoogled-recap/1',
     data: Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('c:')))
-  }));
+  });
+  await browser.storage.local.set({ lastExport: Date.now() });
+  all.lastExport = Date.now();
+  renderSettings();
+  updateBadge();
+});
 $('importBtn').addEventListener('click', () => $('import').click());
 $('import').addEventListener('change', async (e) => {
   const file = e.target.files[0];

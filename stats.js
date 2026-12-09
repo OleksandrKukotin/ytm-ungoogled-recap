@@ -1,13 +1,44 @@
-// Pure report builder. Input: the raw storage object ({ 'p:…': play, 't:…': meta, 'd:…': tombstone }).
-// A play "counts" by the Last.fm rule: half the track or 4 minutes, whichever
-// comes first; anything shorter is a skip.
+// Pure report builder. Input: the raw storage object ({ 'p:…': play, 't:…': meta,
+// 'd:…': tombstone, settings, lastExport }).
+// A play "counts" after a share of the track or a number of minutes, whichever
+// comes first (by default the Last.fm rule: half the track or 4 minutes);
+// anything shorter is a skip. A track of unknown length counts after 30 s.
 
-export function threshold(d) {
-  return d > 0 ? Math.min(d / 2, 240) : 30;
+export const DEFAULT_SETTINGS = { countPercent: 50, countMinutes: 4, exportEveryDays: 30 };
+export const EXPORT_INTERVALS = [0, 7, 14, 30, 90]; // days; 0 = never remind
+const clamp = (v, lo, hi, dflt) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
+
+// Stored settings with defaults filled in and out-of-range values corrected.
+export function readSettings(stored) {
+  const s = { ...DEFAULT_SETTINGS, ...(stored && typeof stored === 'object' ? stored : {}) };
+  return {
+    countPercent: clamp(Number(s.countPercent), 10, 100, DEFAULT_SETTINGS.countPercent),
+    countMinutes: clamp(Number(s.countMinutes), 0.5, 20, DEFAULT_SETTINGS.countMinutes),
+    exportEveryDays: EXPORT_INTERVALS.includes(Number(s.exportEveryDays)) ? Number(s.exportEveryDays) : DEFAULT_SETTINGS.exportEveryDays
+  };
 }
 
-export function isCounted(p) {
-  return p.l >= threshold(p.d);
+export function threshold(d, settings = DEFAULT_SETTINGS) {
+  return d > 0 ? Math.min((d * settings.countPercent) / 100, settings.countMinutes * 60) : 30;
+}
+
+export function isCounted(p, settings = DEFAULT_SETTINGS) {
+  return p.l >= threshold(p.d, settings);
+}
+
+/**
+ * Whether it is time to remind about exporting: the last export (or, before
+ * the first one, the first play) is older than the chosen interval.
+ * Returns { due, since, days } where days is whole days since then.
+ */
+export function exportStatus(all, now = Date.now()) {
+  const every = readSettings(all.settings).exportEveryDays;
+  let since = Number(all.lastExport) || null;
+  if (!since) {
+    for (const [k, v] of Object.entries(all)) if (k.startsWith('p:') && (!since || v.s < since)) since = v.s;
+  }
+  const days = since ? Math.floor((now - since) / 864e5) : null;
+  return { due: !!(every && since && now - since >= every * 864e5), since, days, every };
 }
 
 // Two script instances can record the same playback: when the extension
@@ -110,12 +141,14 @@ export function yearsIn(plays) {
 }
 
 /**
- * @param all   raw storage object
+ * @param all   raw storage object (its `settings` set the counting rule)
  * @param range { from: epochMs, to: epochMs } (to exclusive); omit for all time
  * @param limit size of top lists
  */
 export function buildReport(all, range = {}, limit = 50) {
   const { plays, tracks } = splitStorage(all);
+  const settings = readSettings(all.settings);
+  const counts = (p) => isCounted(p, settings);
   const from = range.from ?? -Infinity;
   const to = range.to ?? Infinity;
   const meta = (id) => tracks[id] || { t: id, a: '(unknown)', al: '' };
@@ -125,7 +158,7 @@ export function buildReport(all, range = {}, limit = 50) {
   const firstArtist = new Map();
   const firstTrack = new Map();
   for (const p of plays) {
-    if (!isCounted(p)) continue;
+    if (!counts(p)) continue;
     for (const a of artistsOf(meta(p.id))) if (!firstArtist.has(a)) firstArtist.set(a, p.s);
     if (!firstTrack.has(p.id)) firstTrack.set(p.id, p.s);
   }
@@ -148,7 +181,7 @@ export function buildReport(all, range = {}, limit = 50) {
   for (const p of plays) {
     if (p.s < from || p.s >= to) continue;
     const m = meta(p.id);
-    const ok = isCounted(p);
+    const ok = counts(p);
     const d = new Date(p.s);
     const wd = (d.getDay() + 6) % 7;
     const h = d.getHours();
@@ -206,6 +239,7 @@ export function buildReport(all, range = {}, limit = 50) {
 
   return {
     generatedAt: new Date().toISOString(),
+    countRule: { percent: settings.countPercent, minutes: settings.countMinutes },
     period: {
       from: Number.isFinite(from) ? new Date(from).toISOString() : null,
       to: Number.isFinite(to) ? new Date(to).toISOString() : null,

@@ -192,3 +192,12 @@ img.cover { animation: cover-in .3s ease-out; }
 #toast[hidden] { display: none; }
 #toast button { background: transparent; color: inherit; border-color: currentColor; }
 .rank li.empty-list, .plays li.empty-list { display: block; border: 0; }
+
+/* Settings */
+.settings p { margin: 0 0 12px; line-height: 2.2; }
+.settings p:last-child { margin-bottom: 0; line-height: normal; }
+.settings input[type="number"] {
+  font: inherit; color: inherit; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; width: 4.5em;
+}
+.settings .muted { display: block; line-height: 1.45; font-size: 13px; }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { artistSplitter, buildReport, splitStorage, tombstoneKey } from '../stats.js';
+import { artistSplitter, buildReport, exportStatus, readSettings, splitStorage, tombstoneKey } from '../stats.js';
 import '../cover.js';
 const { YTMCover } = globalThis;
 
@@ -140,4 +140,39 @@ test('cover keys and download URLs', () => {
   assert.equal(YTMCover.key('http://example.com/a.jpg'), null);
   assert.equal(YTMCover.key('not a url'), null);
   assert.deepEqual(YTMCover.crop(album, 120, 120), { x: 0, y: 0, side: 120 });
+});
+
+test('the counting rule follows the settings, for the whole history', () => {
+  const all = {
+    't:a': { t: 'A', a: 'X', al: '' },
+    'p:1-x': { s: Date.UTC(2025, 5, 1), id: 'a', d: 600, l: 200 }, // 33% / 3:20
+    'p:2-x': { s: Date.UTC(2026, 5, 1), id: 'a', d: 200, l: 120 }, // 60%
+    'p:3-x': { s: Date.UTC(2026, 5, 2), id: 'a', d: 0, l: 31 },    // unknown length
+  };
+  assert.equal(buildReport(all).totals.plays, 2); // default: 50% or 4 min
+  all.settings = { countPercent: 70, countMinutes: 3 };
+  const r = buildReport(all);
+  assert.deepEqual([r.totals.plays, r.totals.skips], [2, 1]); // 3 min caught p:1, 60% is now a skip
+  assert.deepEqual(r.countRule, { percent: 70, minutes: 3 });
+});
+
+test('settings are validated', () => {
+  assert.deepEqual(readSettings(undefined), { countPercent: 50, countMinutes: 4, exportEveryDays: 30 });
+  assert.deepEqual(readSettings({ countPercent: 500, countMinutes: -1, exportEveryDays: 3 }),
+    { countPercent: 100, countMinutes: 0.5, exportEveryDays: 30 });
+  assert.deepEqual(readSettings({ countPercent: 'x', exportEveryDays: 0 }),
+    { countPercent: 50, countMinutes: 4, exportEveryDays: 0 });
+});
+
+test('export reminder', () => {
+  const day = 864e5, now = Date.UTC(2026, 11, 9);
+  const all = { 'p:1-x': { s: now - 40 * day, id: 'a', d: 100, l: 100 } };
+  assert.deepEqual(exportStatus(all, now), { due: true, since: now - 40 * day, days: 40, every: 30 }); // never exported
+  all.lastExport = now - 10 * day;
+  assert.equal(exportStatus(all, now).due, false);
+  all.settings = { exportEveryDays: 7 };
+  assert.equal(exportStatus(all, now).due, true);
+  all.settings = { exportEveryDays: 0 };
+  assert.equal(exportStatus(all, now).due, false); // never remind
+  assert.equal(exportStatus({}, now).due, false); // nothing recorded yet
 });
