@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { artistSplitter, buildReport, splitStorage } from '../stats.js';
+import { artistSplitter, buildReport, splitStorage, tombstoneKey } from '../stats.js';
+import '../cover.js';
+const { YTMCover } = globalThis;
 
 const at = (h, m, s = 0) => new Date(2026, 11, 9, h, m, s).getTime();
 
@@ -109,4 +111,33 @@ test('like status', () => {
   assert.deepEqual(r.neverLiked.map((t) => [t.title, t.plays]), [['Other', 4]]);
   assert.deepEqual(r.dislikedButPlayed.map((t) => t.title), ['Meh']);
   assert.equal(buildReport({ 't:a': { t: 'x', a: 'y' }, 'p:1-x': { s: 1, id: 'a', d: 10, l: 10 } }).totals.likedPlayShare, null);
+});
+
+test('deleted plays stay deleted, and a merged play knows both records', () => {
+  const t0 = Date.UTC(2026, 11, 9, 9);
+  const all = {
+    't:a': { t: 'A', a: 'X', al: '' },
+    'p:1-aaaa': { s: t0, id: 'a', d: 200, l: 90 },          // old script instance…
+    'p:2-bbbb': { s: t0 + 2000, id: 'a', d: 200, l: 200 },  // …and the new one, same play
+    'p:3-aaaa': { s: t0 + 600_000, id: 'a', d: 200, l: 200 },
+    'p:4-aaaa': { s: t0 + 900_000, id: 'a', d: 200, l: 200 },
+  };
+  assert.deepEqual(splitStorage(all).plays.map((p) => p.keys), [['p:1-aaaa', 'p:2-bbbb'], ['p:3-aaaa'], ['p:4-aaaa']]);
+  assert.equal(tombstoneKey('p:3-aaaa'), 'd:3-aaaa');
+  // Deleted, then saved again by the player (or re-imported): still gone.
+  all['d:3-aaaa'] = { at: t0 + 1e6 };
+  assert.deepEqual(splitStorage(all).plays.map((p) => p.keys[0]), ['p:1-aaaa', 'p:4-aaaa']);
+  assert.equal(buildReport(all).totals.plays, 2);
+});
+
+test('cover keys and download URLs', () => {
+  const album = 'https://yt3.googleusercontent.com/r_Du-x9=w544-h544-l90-rj';
+  assert.equal(YTMCover.key(album), 'c:https://yt3.googleusercontent.com/r_Du-x9');
+  assert.equal(YTMCover.key('https://yt3.googleusercontent.com/r_Du-x9=w60-h60-l90-rj'), YTMCover.key(album));
+  assert.equal(YTMCover.fetchUrl(album), 'https://yt3.googleusercontent.com/r_Du-x9=w120-h120-l90-rj');
+  assert.equal(YTMCover.key('https://i.ytimg.com/vi/oPEM/sddefault.jpg?sqp=-oay&rs=AOn'), 'c:https://i.ytimg.com/vi/oPEM/sddefault.jpg');
+  assert.equal(YTMCover.key(''), null);
+  assert.equal(YTMCover.key('http://example.com/a.jpg'), null);
+  assert.equal(YTMCover.key('not a url'), null);
+  assert.deepEqual(YTMCover.crop(album, 120, 120), { x: 0, y: 0, side: 120 });
 });

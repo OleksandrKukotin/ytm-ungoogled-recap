@@ -1,4 +1,4 @@
-// Pure report builder. Input: the raw storage object ({ 'p:…': play, 't:…': meta }).
+// Pure report builder. Input: the raw storage object ({ 'p:…': play, 't:…': meta, 'd:…': tombstone }).
 // A play "counts" by the Last.fm rule: half the track or 4 minutes, whichever
 // comes first; anything shorter is a skip.
 
@@ -17,12 +17,19 @@ export function isCounted(p) {
 // from the same instance are never merged, so loops and replays stay separate.
 const SAME_PLAY_MS = 15_000;
 
+//
+// A deleted play leaves a tombstone, `d:<start>-<tab>` = { at: deletedAtMs },
+// so it stays deleted when an old export is imported, when the player saves
+// it once more after the deletion, and (later) across synced devices.
+export const tombstoneKey = (playKey) => 'd:' + playKey.slice(2);
+
 export function splitStorage(all) {
   const raw = [];
   const tracks = {};
   for (const [k, v] of Object.entries(all)) {
-    if (k.startsWith('p:')) raw.push({ ...v, tag: k.slice(k.lastIndexOf('-') + 1) });
-    else if (k.startsWith('t:')) tracks[k.slice(2)] = v;
+    if (k.startsWith('p:')) {
+      if (!all[tombstoneKey(k)]) raw.push({ ...v, tag: k.slice(k.lastIndexOf('-') + 1), keys: [k] });
+    } else if (k.startsWith('t:')) tracks[k.slice(2)] = v;
   }
   raw.sort((a, b) => a.s - b.s);
 
@@ -34,6 +41,7 @@ export function splitStorage(all) {
       prev.l = Math.max(prev.l, p.l);
       prev.d = Math.max(prev.d, p.d);
       if (p.u) prev.u = 1;
+      prev.keys.push(...p.keys); // deleting the play deletes both records
       continue;
     }
     lastById.set(p.id, p);
@@ -152,7 +160,7 @@ export function buildReport(all, range = {}, limit = 50) {
     last = p.s;
 
     const te = bump(byTrack, p.id, p.l, ok,
-      { id: p.id, title: m.t, artist: m.a, album: m.al, like: m.lk || null, turnedUp: 0, loops: 0, longestLoop: 0 });
+      { id: p.id, title: m.t, artist: m.a, album: m.al, art: m.art || null, like: m.lk || null, turnedUp: 0, loops: 0, longestLoop: 0 });
     if (p.u) { te.turnedUp++; turnedUp++; }
     if (ok && m.lk) { ratedPlays++; if (m.lk === 'liked') likedPlays++; }
     if (ok) {
@@ -169,7 +177,7 @@ export function buildReport(all, range = {}, limit = 50) {
     }
     // A play counts in full for every artist on the track.
     for (const a of artistsOf(m)) bump(byArtist, a, p.l, ok, { artist: a });
-    if (m.al) bump(byAlbum, m.a + '\u0000' + m.al, p.l, ok, { album: m.al, artist: m.a });
+    if (m.al) bump(byAlbum, m.a + '\u0000' + m.al, p.l, ok, { album: m.al, artist: m.a, art: m.art || null });
     bump(byDay, day, p.l, ok, { date: day });
     bump(byMonth, monthKey(d), p.l, ok, { month: monthKey(d) });
     byHour[h] += p.l;

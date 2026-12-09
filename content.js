@@ -11,6 +11,11 @@
 //   p:<start36>-<rand>  { s: startEpochMs, id, d: durationSec, l: listenedSec, u?: 1 (turned up) }
 //   t:<id>              { t: title, a: artist, as: [artists], al: album, art: artworkUrl,
 //                         lk?: 'liked' | 'disliked' | 'unrated' }
+//   c:<image URL>       small square cover, a data URL (see cover.js)
+//
+// Network: once per new album cover, a copy of the image YouTube Music is
+// already showing is fetched from Google's image server, without cookies or
+// referrer, so the recap page can show it offline. Nothing else is sent.
 
 const CHECKPOINT_MS = 60_000;
 const META_DELAY_MS = 3_000;
@@ -169,11 +174,47 @@ function scheduleCheckpoint() {
   }, CHECKPOINT_MS);
 }
 
+const coversTried = new Set();
+
+// Keep a small copy of the cover. Failures are silent: the recap page shows a
+// placeholder instead, and the next session tries again.
+async function cacheCover(art) {
+  const C = globalThis.YTMCover;
+  const key = C && C.key(art);
+  if (!key || coversTried.has(key)) return;
+  coversTried.add(key);
+  try {
+    if ((await browser.storage.local.get(key))[key]) return;
+    const res = await fetch(C.fetchUrl(art), { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'force-cache' });
+    if (!res.ok) return;
+    const img = await createImageBitmap(await res.blob());
+    const { x, y, side } = C.crop(art, img.width, img.height);
+    const canvas = new OffscreenCanvas(C.SIZE, C.SIZE);
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, x, y, side, side, 0, 0, C.SIZE, C.SIZE);
+    img.close();
+    const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.82 });
+    const url = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+    await browser.storage.local.set({ [key]: url });
+  } catch (_) {
+    // stays in coversTried: no retry every minute
+  }
+}
+
 function refreshMeta() {
   // Only trust mediaSession while this track is still the one playing.
   if (!cur || currentVideoId() !== cur.id) return;
   const m = readMeta();
-  if (m) cur.meta = m;
+  if (m) {
+    cur.meta = m;
+    if (m.art) cacheCover(m.art);
+  }
   const media = player()?.querySelector('video');
   if (media) cur.d = trackDuration(media) || cur.d;
 }

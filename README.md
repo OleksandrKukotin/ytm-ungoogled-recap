@@ -10,7 +10,7 @@
 ![Firefox 140+](https://img.shields.io/badge/Firefox-140%2B-FF7139?logo=firefoxbrowser&logoColor=white)
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-555)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Network requests: none](https://img.shields.io/badge/network%20requests-none-brightgreen)
+![Network requests: album covers only](https://img.shields.io/badge/network%20requests-album%20covers%20only-brightgreen)
 
 </div>
 
@@ -19,8 +19,11 @@ wipe that history regularly, you get no recap at all. This Firefox extension
 keeps its own record of what you play on `music.youtube.com`, stores it in your
 browser, and builds a yearly report from it whenever you ask.
 
-- 🔒 **Private.** No network requests and no analytics. The only permissions are
-  `storage` and access to `music.youtube.com`.
+- 🔒 **Private.** No analytics, and nothing about you is sent anywhere. The only
+  network request: while you listen, a small copy of each new album cover, the
+  same image YouTube Music is showing, is fetched from Google's image server,
+  without cookies or referrer, so the recap can show it offline. The only
+  permissions are `storage` and access to `music.youtube.com`.
 - 🔋 **Light.** No polling and no DOM observers. It does nothing while paused and
   saves once a minute while playing.
 - 🪶 **Small.** Plain JavaScript: no build step, no dependencies, a few hundred lines.
@@ -106,6 +109,8 @@ Data lives in `browser.storage.local`:
 |---|---|
 | `p:<start>-<tab>` | `{ s: startEpochMs, id, d: durationSec, l: listenedSec, u?: 1 }` (`u`: turned up) |
 | `t:<videoId>` | `{ t: title, a: artist string, as: [artists], al: album, art: artworkUrl, lk: 'liked' \| 'disliked' \| 'unrated' }` |
+| `d:<start>-<tab>` | `{ at: deletedEpochMs }`: the play with the same key was deleted. It stays deleted when an old export is imported. |
+| `c:<image URL>` | A 96×96 WebP cover as a data URL. A cache: left out of the raw export. |
 
 ## Known limits
 
@@ -130,7 +135,7 @@ These rules apply to everything below:
 - [x] Count repeat-one loops as separate plays.
 - [x] **Like status** (*Liked*, *Disliked*, *Unrated*): the share of liked plays, tracks played a lot but never liked, and disliked tracks still played.
 - [x] **On loop.** The longest run of the same track back to back, and the tracks you loop most.
-- [ ] A UI to view and delete individual plays.
+- [x] View and delete individual plays (with undo), with album covers cached locally.
 - [ ] Settings: what counts as a play, and an optional reminder to export.
 
 ### 0.2: Multi-device sync

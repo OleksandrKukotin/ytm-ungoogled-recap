@@ -6,8 +6,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const src = fs.readFileSync(new URL('../content.js', import.meta.url), 'utf8');
+const coverSrc = fs.readFileSync(new URL('../cover.js', import.meta.url), 'utf8');
 
-function harness(tracks, { bar = null } = {}) {
+function harness(tracks, { bar = null, art = null, extra = {} } = {}) {
   let now = 5000;
   const timers = [];
   const handlers = {};
@@ -26,7 +27,7 @@ function harness(tracks, { bar = null } = {}) {
     isMuted: () => st.muted,
   };
   const ctx = {
-    console, Math, Number, String, Object, URLSearchParams, HTMLMediaElement,
+    console, Math, Number, String, Object, URL, URLSearchParams, HTMLMediaElement, Promise, Set,
     Date: class extends Date { static now() { return 1.8e12 + now; } },
     performance: { now: () => now },
     setTimeout: (f, ms) => { timers.push({ at: now + ms, f }); return timers.length; },
@@ -38,10 +39,15 @@ function harness(tracks, { bar = null } = {}) {
     },
     window: { addEventListener: () => {} },
     location: { search: '' },
-    navigator: { mediaSession: { get metadata() { return { title: 'T-' + tracks[st.ti].id, artist: 'X', album: '', artwork: [] }; } } },
-    browser: { storage: { local: { set: (o) => (Object.assign(store, o), Promise.resolve()) } } },
+    navigator: { mediaSession: { get metadata() { return { title: 'T-' + tracks[st.ti].id, artist: 'X', album: '', artwork: art ? [{ src: art(tracks[st.ti]) }] : [] }; } } },
+    browser: { storage: { local: {
+      set: (o) => (Object.assign(store, o), Promise.resolve()),
+      get: (k) => Promise.resolve(k in store ? { [k]: store[k] } : {}),
+    } } },
+    ...extra,
   };
   vm.createContext(ctx);
+  vm.runInContext(coverSrc, ctx);
   vm.runInContext(src, ctx);
   const fire = (type, target = media) => handlers[type]({ type, target });
   const tick = (sec, { loop = false } = {}) => {
@@ -128,4 +134,31 @@ test('player bar: exact artists and like status, re-read after a like click', ()
   h.fire('click', { closest: (sel) => sel === 'ytmusic-like-button-renderer' });
   h.tick(1);
   assert.equal(h.store['t:S'].lk, 'liked');
+});
+
+test('covers: one small copy per album image, fetched without cookies', async () => {
+  const fetched = [];
+  const draws = [];
+  const extra = {
+    fetch: async (url, opts) => { fetched.push([url, opts.credentials, opts.referrerPolicy]); return { ok: true, blob: async () => ({ w: 640, h: 480 }) }; },
+    createImageBitmap: async (b) => ({ width: b.w, height: b.h, close() {} }),
+    OffscreenCanvas: class { getContext() { return { drawImage: (...a) => draws.push(a) }; } async convertToBlob() { return 'blob'; } },
+    FileReader: class { readAsDataURL() { this.result = 'data:image/webp;base64,AAAA'; this.onload(); } },
+  };
+  const art = (t) => (t.id === 'V'
+    ? 'https://i.ytimg.com/vi/V/sddefault.jpg?sqp=abc'
+    : 'https://yt3.googleusercontent.com/ALBUM=w544-h544-l90-rj');
+  const h = harness([{ id: 'A', d: 100 }, { id: 'B', d: 100 }, { id: 'V', d: 100 }], { art, extra });
+  const flush = async () => { for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r)); };
+  h.fire('playing');
+  for (let i = 0; i < 300; i++) { h.tick(1); await flush(); }
+  h.fire('pause');
+  assert.deepEqual(fetched, [
+    ['https://yt3.googleusercontent.com/ALBUM=w120-h120-l90-rj', 'omit', 'no-referrer'], // A and B share it
+    ['https://i.ytimg.com/vi/V/sddefault.jpg?sqp=abc', 'omit', 'no-referrer'],
+  ]);
+  assert.equal(h.store['c:https://yt3.googleusercontent.com/ALBUM'], 'data:image/webp;base64,AAAA');
+  assert.equal(h.store['c:https://i.ytimg.com/vi/V/sddefault.jpg'], 'data:image/webp;base64,AAAA');
+  // The video thumbnail is cropped to the middle of its 16:9 picture: 360 px square.
+  assert.deepEqual(draws[1].slice(1, 5), [140, 60, 360, 360]);
 });

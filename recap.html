@@ -6,6 +6,7 @@
 <title>YTM Ungoogled Recap</title>
 <link rel="stylesheet" href="recap.css">
 <script src="theme.js"></script>
+<script src="cover.js"></script>
 </head>
 <body>
 <header class="bar">
@@ -63,6 +64,17 @@
   <article class="card span-4"><h2>Played a lot, never liked</h2><p class="muted note">Maybe worth a like?</p><ol class="rank" id="neverLiked"></ol></article>
   <article class="card span-4"><h2>Disliked, still played</h2><p class="muted note">Thumbs down, but here they are.</p><ol class="rank" id="dislikedButPlayed"></ol></article>
 
+  <section class="card" id="playsCard">
+    <h2>Plays</h2>
+    <div class="plays-tools">
+      <input id="playSearch" type="search" placeholder="Search title, artist or album" aria-label="Search plays">
+      <span id="playCount" class="muted"></span>
+      <button id="deleteMatching" hidden>Delete all matching</button>
+    </div>
+    <ol class="plays" id="plays"></ol>
+    <button class="more" id="morePlays" hidden>Show more</button>
+  </section>
+
   <section class="card">
     <h2>Your data</h2>
     <div class="data-actions">
@@ -76,6 +88,7 @@
 </main>
 
 <div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo">Undo</button></div>
 <script type="module" src="recap.js"></script>
 </body>
 </html>

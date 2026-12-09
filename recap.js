@@ -1,10 +1,12 @@
-import { buildReport, splitStorage, yearsIn } from './stats.js';
+import { buildReport, isCounted, splitStorage, tombstoneKey, yearsIn } from './stats.js';
 
 const $ = (id) => document.getElementById(id);
 const nf = new Intl.NumberFormat('en');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const LIST_SHORT = 10;
+const PLAYS_PAGE = 50;
+const Cover = globalThis.YTMCover;
 
 let all = {};
 let report = null;
@@ -31,6 +33,17 @@ const plural = (n, one, many = one + 's') => `${nf.format(n)} ${n === 1 ? one : 
 const fmtMin = (m) => (m >= 120 ? `${nf.format(Math.round(m / 6) / 10)} h` : `${nf.format(Math.round(m))} min`);
 const fmtDate = (d, opts = { month: 'short', day: 'numeric' }) => new Date(d + 'T12:00').toLocaleDateString('en', opts);
 const hourLabel = (h) => `${String(h).padStart(2, '0')}:00`;
+const fmtLen = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+const fmtWhen = (ms) => new Date(ms).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+
+// The cached copy of a cover, or a placeholder. Never a network request.
+function coverEl(art) {
+  const key = Cover?.key(art);
+  const src = key && all[key];
+  return src
+    ? el('img', { class: 'cover', src, alt: '', loading: 'lazy', decoding: 'async' })
+    : el('span', { class: 'cover none', 'aria-hidden': 'true' });
+}
 
 // Quantize a value into the 6 steps of the sequential ramp; 0 stays "none".
 function quant(v, max) {
@@ -83,9 +96,10 @@ function renderHighlights(r) {
 
 /**
  * A ranked list with a thin bar per row.
- * rows: [{ name, sub, value, valueLabel, tip }]
+ * rows: [{ name, sub, value, valueLabel, tip, art? }]
+ * withCovers: show each row's cover (undefined art gets the placeholder)
  */
-function renderRank(listId, rows, emptyText) {
+function renderRank(listId, rows, emptyText, withCovers = false) {
   const list = $(listId);
   const card = list.parentElement;
   card.querySelector('.more')?.remove();
@@ -95,8 +109,9 @@ function renderRank(listId, rows, emptyText) {
   }
   const max = Math.max(...rows.map((r) => r.value)) || 1;
   const draw = (n) => list.replaceChildren(...rows.slice(0, n).map((r, i) =>
-    el('li', tipAttrs(r.tip, r.name),
+    el('li', { ...tipAttrs(r.tip, r.name), class: withCovers ? 'with-cover' : null },
       el('span', { class: 'pos' }, String(i + 1)),
+      withCovers ? coverEl(r.art) : null,
       el('div', { class: 'name' }, r.name, r.sub ? el('small', {}, r.sub) : null),
       el('div', { class: 'meter' },
         el('div', { class: 'fill', style: `width:${(r.value / max) * 85}%` }),
@@ -120,13 +135,13 @@ function renderLists(r) {
     tip: `${plural(a.plays, 'play')} · ${fmtMin(a.minutes)}`
   })), 'No artists yet');
   renderRank('topTracks', r.topTracks.map((t) => ({
-    name: t.title, sub: t.artist, value: t.plays, valueLabel: nf.format(t.plays),
+    name: t.title, sub: t.artist, value: t.plays, valueLabel: nf.format(t.plays), art: t.art,
     tip: `${plural(t.plays, 'play')} · ${fmtMin(t.minutes)} · ${t.artist}`
-  })), 'No tracks yet');
+  })), 'No tracks yet', true);
   renderRank('topAlbums', r.topAlbums.map((a) => ({
-    name: a.album, sub: a.artist, value: a.plays, valueLabel: nf.format(a.plays),
+    name: a.album, sub: a.artist, value: a.plays, valueLabel: nf.format(a.plays), art: a.art,
     tip: `${plural(a.plays, 'play')} · ${fmtMin(a.minutes)} · ${a.artist}`
-  })), 'No albums yet');
+  })), 'No albums yet', true);
   renderRank('discoveries', r.discoveries.map((a) => ({
     name: a.artist, value: a.minutes, valueLabel: fmtMin(a.minutes),
     tip: `${fmtMin(a.minutes)} · ${plural(a.plays, 'play')}`
@@ -242,6 +257,88 @@ function renderCalendar(r, year) {
   legend('calLegend', 'Less', 'More');
 }
 
+// ---------- plays: view and delete ----------
+
+let playsShown = PLAYS_PAGE;
+let undoItems = null; // records removed by the last delete, to put back
+
+function matchingPlays() {
+  const { plays, tracks } = splitStorage(all);
+  const { from = -Infinity, to = Infinity } = range($('period').value);
+  const q = $('playSearch').value.trim().toLowerCase();
+  const out = [];
+  for (let i = plays.length - 1; i >= 0; i--) { // newest first
+    const p = plays[i];
+    if (p.s < from || p.s >= to) continue;
+    const m = tracks[p.id] || { t: p.id, a: '(unknown)', al: '' };
+    if (q && ![m.t, m.a, m.al, ...(m.as || [])].some((x) => x && x.toLowerCase().includes(q))) continue;
+    out.push({ p, m });
+  }
+  return out;
+}
+
+function renderPlays() {
+  const rows = matchingPlays();
+  const searching = !!$('playSearch').value.trim();
+  $('playCount').textContent = searching ? `${plural(rows.length, 'match', 'matches')}` : plural(rows.length, 'play');
+  $('deleteMatching').hidden = !searching || !rows.length;
+  $('deleteMatching').textContent = `Delete ${plural(rows.length, 'matching play')}`;
+  $('plays').replaceChildren(...(rows.length ? rows.slice(0, playsShown).map(({ p, m }) => {
+    const skip = !isCounted(p);
+    const del = el('button', { class: 'del', title: 'Delete this play', 'aria-label': `Delete play of ${m.t}, ${fmtWhen(p.s)}` }, '✕');
+    del.addEventListener('click', () => deletePlays([p]));
+    return el('li', {},
+      coverEl(m.art),
+      el('div', { class: 'title' }, m.t, skip ? el('span', { class: 'skip' }, 'skip') : null,
+        el('small', {}, [m.a, m.al].filter(Boolean).join(' · '))),
+      el('span', { class: 'when' }, fmtWhen(p.s)),
+      el('span', { class: 'len', title: 'listened / track length' }, `${fmtLen(p.l)} / ${p.d ? fmtLen(p.d) : '?'}`),
+      del);
+  }) : [el('li', { class: 'empty-list' }, searching ? 'Nothing matches.' : 'No plays in this period.')]));
+  $('morePlays').hidden = rows.length <= playsShown;
+}
+
+let toastTimer = 0;
+function toast(text, canUndo) {
+  $('toastText').textContent = text;
+  $('undo').hidden = !canUndo;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 10_000);
+}
+
+// Tombstones first, then the records: if the page closes halfway, the plays
+// are already hidden and nothing comes back.
+async function deletePlays(plays) {
+  const keys = plays.flatMap((p) => p.keys);
+  const at = Date.now();
+  undoItems = Object.fromEntries(keys.filter((k) => all[k]).map((k) => [k, all[k]]));
+  await browser.storage.local.set(Object.fromEntries(keys.map((k) => [tombstoneKey(k), { at }])));
+  await browser.storage.local.remove(keys);
+  await load();
+  toast(`Deleted ${plural(plays.length, 'play')}`, true);
+}
+
+async function undoDelete() {
+  if (!undoItems) return;
+  const items = undoItems;
+  undoItems = null;
+  await browser.storage.local.set(items);
+  await browser.storage.local.remove(Object.keys(items).map(tombstoneKey));
+  await load();
+  toast(`Restored ${plural(Object.keys(items).length, 'record')}`, false);
+}
+
+$('playSearch').addEventListener('input', () => { playsShown = PLAYS_PAGE; renderPlays(); });
+$('morePlays').addEventListener('click', () => { playsShown += PLAYS_PAGE; renderPlays(); });
+$('deleteMatching').addEventListener('click', () => {
+  const rows = matchingPlays();
+  if (rows.length && confirm(`Delete ${plural(rows.length, 'play')} matching "${$('playSearch').value.trim()}"?`)) {
+    deletePlays(rows.map((r) => r.p));
+  }
+});
+$('undo').addEventListener('click', undoDelete);
+
 // ---------- tooltip (one element, delegated) ----------
 
 const tip = $('tip');
@@ -280,8 +377,9 @@ function render() {
   const value = $('period').value;
   const year = value === 'all' ? null : Number(value);
   report = buildReport(all, range(value));
+  renderPlays();
   const empty = !report.totals.plays && !report.totals.skips;
-  for (const s of $('main').children) if (!s.classList.contains('keep')) s.hidden = empty;
+  for (const s of $('main').children) s.hidden = empty;
   $('main').lastElementChild.hidden = false; // "Your data" stays visible
   $('emptyState')?.remove();
   if (empty) {
@@ -317,10 +415,14 @@ async function load() {
   render();
 }
 
-$('period').addEventListener('change', render);
+$('period').addEventListener('change', () => { playsShown = PLAYS_PAGE; render(); });
 $('download').addEventListener('click', () => download(`ytm-recap-${$('period').value}.json`, report));
 $('export').addEventListener('click', () =>
-  download(`ytm-raw-${new Date().toISOString().slice(0, 10)}.json`, { format: 'ytm-ungoogled-recap/1', data: all }));
+  // Covers stay out: they are a cache, and would make the file many times larger.
+  download(`ytm-raw-${new Date().toISOString().slice(0, 10)}.json`, {
+    format: 'ytm-ungoogled-recap/1',
+    data: Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('c:')))
+  }));
 $('importBtn').addEventListener('click', () => $('import').click());
 $('import').addEventListener('change', async (e) => {
   const file = e.target.files[0];
@@ -328,8 +430,10 @@ $('import').addEventListener('change', async (e) => {
   try {
     const parsed = JSON.parse(await file.text());
     const data = parsed.data || parsed;
-    const items = Object.fromEntries(Object.entries(data).filter(([k]) => /^[pt]:/.test(k)));
-    await browser.storage.local.set(items); // merge: same keys overwrite, nothing is deleted
+    const items = Object.fromEntries(Object.entries(data).filter(([k]) => /^[ptd]:/.test(k)));
+    // Merge: same keys overwrite, nothing is deleted. Tombstones (d:) in the
+    // file or here keep deleted plays deleted.
+    await browser.storage.local.set(items);
     await load();
     $('status').textContent = `Imported ${plural(Object.keys(items).length, 'entry', 'entries')}`;
   } catch (err) {
