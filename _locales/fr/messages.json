@@ -1,0 +1,479 @@
+{
+  "extName": {
+    "message": "YTM Ungoogled Recap"
+  },
+  "extDescription": {
+    "message": "Statistiques d’écoute YouTube Music, uniquement en local. Vos données ne quittent jamais votre navigateur."
+  },
+  "badgeTitle": {
+    "message": "YTM Recap : il est temps d’exporter vos données"
+  },
+  "popupOpen": {
+    "message": "Ouvrir le bilan"
+  },
+  "popupSummary": {
+    "message": "$1 : $2 · $3"
+  },
+  "popupTop": {
+    "message": "En tête : $1"
+  },
+  "reminderNever": {
+    "message": "Aucun export pour l’instant. Exportez vos données depuis la page du bilan : désinstaller l’extension les efface."
+  },
+  "labelPeriod": {
+    "message": "Période"
+  },
+  "labelTheme": {
+    "message": "Thème"
+  },
+  "labelLanguage": {
+    "message": "Langue"
+  },
+  "optionAuto": {
+    "message": "Auto"
+  },
+  "themeLight": {
+    "message": "Clair"
+  },
+  "themeDark": {
+    "message": "Sombre"
+  },
+  "allTime": {
+    "message": "Depuis le début"
+  },
+  "periodYear": {
+    "message": "en $1"
+  },
+  "periodAll": {
+    "message": "depuis le début"
+  },
+  "tilePlays": {
+    "message": "Écoutes"
+  },
+  "tileTracks": {
+    "message": "Morceaux"
+  },
+  "tileArtists": {
+    "message": "Artistes"
+  },
+  "tileAlbums": {
+    "message": "Albums"
+  },
+  "tileActiveDays": {
+    "message": "Jours actifs"
+  },
+  "tileLongestStreak": {
+    "message": "Plus longue série"
+  },
+  "tileSkipRate": {
+    "message": "Taux de saut"
+  },
+  "tileLikedPlays": {
+    "message": "Écoutes aimées"
+  },
+  "percent": {
+    "message": "$1 %"
+  },
+  "unitHours": {
+    "message": "$1 h"
+  },
+  "unitMinutes": {
+    "message": "$1 min"
+  },
+  "hlTopArtist": {
+    "message": "Artiste n° 1"
+  },
+  "hlTopTrack": {
+    "message": "Morceau n° 1"
+  },
+  "hlBiggestDay": {
+    "message": "Plus grosse journée"
+  },
+  "hlOnRepeat": {
+    "message": "En boucle ce jour-là"
+  },
+  "hlOnLoop": {
+    "message": "En boucle"
+  },
+  "hlPeakTime": {
+    "message": "Heure de pointe"
+  },
+  "peakTimeSub": {
+    "message": "quand vous écoutez le plus"
+  },
+  "timesOnDate": {
+    "message": "$1 le $2"
+  },
+  "timesInARowOnDate": {
+    "message": "$1 d’affilée le $2"
+  },
+  "showAll": {
+    "message": "Tout afficher ($1)"
+  },
+  "showFewer": {
+    "message": "Afficher moins"
+  },
+  "showMore": {
+    "message": "Afficher plus"
+  },
+  "topArtists": {
+    "message": "Artistes les plus écoutés"
+  },
+  "topTracks": {
+    "message": "Morceaux les plus écoutés"
+  },
+  "topAlbums": {
+    "message": "Albums les plus écoutés"
+  },
+  "noArtists": {
+    "message": "Aucun artiste pour l’instant"
+  },
+  "noTracks": {
+    "message": "Aucun morceau pour l’instant"
+  },
+  "noAlbums": {
+    "message": "Aucun album pour l’instant"
+  },
+  "minutesByMonth": {
+    "message": "Minutes par mois"
+  },
+  "showAsTable": {
+    "message": "Afficher en tableau"
+  },
+  "thMonth": {
+    "message": "Mois"
+  },
+  "thMinutes": {
+    "message": "Minutes"
+  },
+  "thPlays": {
+    "message": "Écoutes"
+  },
+  "thHour": {
+    "message": "Heure"
+  },
+  "whenYouListen": {
+    "message": "Quand vous écoutez"
+  },
+  "legendLess": {
+    "message": "Moins"
+  },
+  "legendMore": {
+    "message": "Plus"
+  },
+  "everyDay": {
+    "message": "Jour après jour"
+  },
+  "noMusic": {
+    "message": "Pas de musique"
+  },
+  "discoveries": {
+    "message": "Découvertes"
+  },
+  "nothingNew": {
+    "message": "Rien de nouveau sur cette période"
+  },
+  "turnedUp": {
+    "message": "Volume monté"
+  },
+  "turnedUpNote": {
+    "message": "Les morceaux dont vous avez monté le son pendant l’écoute."
+  },
+  "turnedUpTimes": {
+    "message": "son monté $1"
+  },
+  "turnedUpEmpty": {
+    "message": "Rien pour l’instant. Montez le son d’un morceau que vous aimez."
+  },
+  "mostSkipped": {
+    "message": "Les plus sautés"
+  },
+  "noSkips": {
+    "message": "Aucun saut. Impressionnant."
+  },
+  "onLoop": {
+    "message": "En boucle"
+  },
+  "onLoopNote": {
+    "message": "Les morceaux écoutés plusieurs fois d’affilée."
+  },
+  "longestRun": {
+    "message": "record : $1 d’affilée"
+  },
+  "noLoops": {
+    "message": "Pas encore de boucle."
+  },
+  "neverLiked": {
+    "message": "Souvent écoutés, jamais aimés"
+  },
+  "neverLikedNote": {
+    "message": "Ça mérite peut-être un j’aime ?"
+  },
+  "notLiked": {
+    "message": "pas aimé"
+  },
+  "allLiked": {
+    "message": "Tout ce que vous écoutez souvent est aimé."
+  },
+  "dislikedButPlayed": {
+    "message": "Pas aimés, mais écoutés"
+  },
+  "dislikedNote": {
+    "message": "Pouce en bas, et pourtant les voilà."
+  },
+  "despiteDislike": {
+    "message": "$1 malgré un « je n’aime pas »"
+  },
+  "noDislikedPlayed": {
+    "message": "Rien de ce que vous n’aimez pas n’a été écouté."
+  },
+  "noLikes": {
+    "message": "Les « j’aime » sont enregistrés depuis la version 0.0.7."
+  },
+  "plays": {
+    "message": "Écoutes"
+  },
+  "searchPlaceholder": {
+    "message": "Rechercher un titre, un artiste ou un album"
+  },
+  "searchLabel": {
+    "message": "Rechercher dans les écoutes"
+  },
+  "skipBadge": {
+    "message": "sauté"
+  },
+  "deletePlayTitle": {
+    "message": "Supprimer cette écoute"
+  },
+  "deletePlayLabel": {
+    "message": "Supprimer l’écoute de « $1 », $2"
+  },
+  "lengthTitle": {
+    "message": "écouté / durée du morceau"
+  },
+  "nothingMatches": {
+    "message": "Aucun résultat."
+  },
+  "noPlaysPeriod": {
+    "message": "Aucune écoute sur cette période."
+  },
+  "undo": {
+    "message": "Annuler"
+  },
+  "settings": {
+    "message": "Réglages"
+  },
+  "countBefore": {
+    "message": "Une écoute compte après"
+  },
+  "countMiddle": {
+    "message": "% du morceau ou"
+  },
+  "countAfter": {
+    "message": "min, selon ce qui arrive en premier."
+  },
+  "minutesLabel": {
+    "message": "minutes"
+  },
+  "countHint": {
+    "message": "En deçà, c’est un saut. Le changement s’applique à tout l’historique."
+  },
+  "remindLabel": {
+    "message": "Me rappeler d’exporter"
+  },
+  "exportNever": {
+    "message": "jamais"
+  },
+  "exportWeek": {
+    "message": "chaque semaine"
+  },
+  "export2Weeks": {
+    "message": "toutes les 2 semaines"
+  },
+  "exportMonth": {
+    "message": "chaque mois"
+  },
+  "export3Months": {
+    "message": "tous les 3 mois"
+  },
+  "lastExport": {
+    "message": "Dernier export : $1."
+  },
+  "notExported": {
+    "message": "Aucun export pour l’instant."
+  },
+  "timeForNew": {
+    "message": "Il est temps d’en faire un."
+  },
+  "restoreDefaults": {
+    "message": "Valeurs par défaut"
+  },
+  "yourData": {
+    "message": "Vos données"
+  },
+  "downloadReport": {
+    "message": "Télécharger report.json"
+  },
+  "exportRaw": {
+    "message": "Exporter les données brutes"
+  },
+  "importRaw": {
+    "message": "Importer des données brutes"
+  },
+  "importFailed": {
+    "message": "Échec de l’import : $1"
+  },
+  "emptyState": {
+    "message": "Rien d’enregistré pour l’instant. Écoutez quelque chose sur music.youtube.com, puis revenez."
+  },
+  "nPlays_one": {
+    "message": "$1 écoute"
+  },
+  "nPlays_many": {
+    "message": "$1 d’écoutes"
+  },
+  "nPlays_other": {
+    "message": "$1 écoutes"
+  },
+  "nDays_one": {
+    "message": "$1 jour"
+  },
+  "nDays_many": {
+    "message": "$1 de jours"
+  },
+  "nDays_other": {
+    "message": "$1 jours"
+  },
+  "nTimes_one": {
+    "message": "$1 fois"
+  },
+  "nTimes_other": {
+    "message": "$1 fois"
+  },
+  "nRepeats_one": {
+    "message": "$1 répétition"
+  },
+  "nRepeats_many": {
+    "message": "$1 de répétitions"
+  },
+  "nRepeats_other": {
+    "message": "$1 répétitions"
+  },
+  "nSkips_one": {
+    "message": "$1 saut"
+  },
+  "nSkips_many": {
+    "message": "$1 de sauts"
+  },
+  "nSkips_other": {
+    "message": "$1 sauts"
+  },
+  "nFullPlays_one": {
+    "message": "$1 écoute complète"
+  },
+  "nFullPlays_many": {
+    "message": "$1 d’écoutes complètes"
+  },
+  "nFullPlays_other": {
+    "message": "$1 écoutes complètes"
+  },
+  "nMatches_one": {
+    "message": "$1 résultat"
+  },
+  "nMatches_many": {
+    "message": "$1 de résultats"
+  },
+  "nMatches_other": {
+    "message": "$1 résultats"
+  },
+  "heroHours_one": {
+    "message": "heure de musique $2"
+  },
+  "heroHours_many": {
+    "message": "d’heures de musique $2"
+  },
+  "heroHours_other": {
+    "message": "heures de musique $2"
+  },
+  "heroMinutes_one": {
+    "message": "minute de musique $2"
+  },
+  "heroMinutes_many": {
+    "message": "de minutes de musique $2"
+  },
+  "heroMinutes_other": {
+    "message": "minutes de musique $2"
+  },
+  "discoveriesNote_one": {
+    "message": "$1 artiste écouté pour la première fois."
+  },
+  "discoveriesNote_many": {
+    "message": "$1 d’artistes écoutés pour la première fois."
+  },
+  "discoveriesNote_other": {
+    "message": "$1 artistes écoutés pour la première fois."
+  },
+  "deleteMatching_one": {
+    "message": "Supprimer $1 écoute trouvée"
+  },
+  "deleteMatching_many": {
+    "message": "Supprimer $1 d’écoutes trouvées"
+  },
+  "deleteMatching_other": {
+    "message": "Supprimer $1 écoutes trouvées"
+  },
+  "confirmDelete_one": {
+    "message": "Supprimer $1 écoute correspondant à « $2 » ?"
+  },
+  "confirmDelete_many": {
+    "message": "Supprimer $1 d’écoutes correspondant à « $2 » ?"
+  },
+  "confirmDelete_other": {
+    "message": "Supprimer $1 écoutes correspondant à « $2 » ?"
+  },
+  "deletedPlays_one": {
+    "message": "$1 écoute supprimée"
+  },
+  "deletedPlays_many": {
+    "message": "$1 d’écoutes supprimées"
+  },
+  "deletedPlays_other": {
+    "message": "$1 écoutes supprimées"
+  },
+  "restoredRecords_one": {
+    "message": "$1 enregistrement restauré"
+  },
+  "restoredRecords_many": {
+    "message": "$1 d’enregistrements restaurés"
+  },
+  "restoredRecords_other": {
+    "message": "$1 enregistrements restaurés"
+  },
+  "playsStored_one": {
+    "message": "$1 écoute enregistrée"
+  },
+  "playsStored_many": {
+    "message": "$1 d’écoutes enregistrées"
+  },
+  "playsStored_other": {
+    "message": "$1 écoutes enregistrées"
+  },
+  "importedEntries_one": {
+    "message": "$1 entrée importée"
+  },
+  "importedEntries_many": {
+    "message": "$1 d’entrées importées"
+  },
+  "importedEntries_other": {
+    "message": "$1 entrées importées"
+  },
+  "reminderDays_one": {
+    "message": "Dernier export il y a $1 jour. Exportez vos données depuis la page du bilan."
+  },
+  "reminderDays_many": {
+    "message": "Dernier export il y a $1 de jours. Exportez vos données depuis la page du bilan."
+  },
+  "reminderDays_other": {
+    "message": "Dernier export il y a $1 jours. Exportez vos données depuis la page du bilan."
+  }
+}

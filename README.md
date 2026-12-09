@@ -28,6 +28,7 @@ browser, and builds a yearly report from it whenever you ask.
   saves once a minute while playing.
 - 🪶 **Small.** Plain JavaScript: no build step, no dependencies, a few hundred lines.
 - 💾 **Yours.** Export and import your raw data as JSON at any time.
+- 🌍 **In your language.** English, Ukrainian and French; it follows Firefox, or pick one on the recap page.
 
 ## Install
 
@@ -38,6 +39,10 @@ updates the extension by itself through [`updates.json`](updates.json).
 
 **For development:** open `about:debugging#/runtime/this-firefox`, click *Load
 Temporary Add-on…* and pick `manifest.json`. Firefox removes it on restart.
+
+**Translations** live in `_locales/<lang>/messages.json`. Plural forms use the
+suffixes `_one`, `_few`, `_many` and `_other` (as the language needs, see
+`i18n.js`). `test/i18n.test.mjs` checks every language has every key.
 
 **Tests:** `node --test 'test/*.test.mjs'`. No dependencies are needed. `stats.test.mjs`
 covers the report. `playback.test.mjs` runs `content.js` against a simulated

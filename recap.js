@@ -1,10 +1,17 @@
 import { DEFAULT_SETTINGS, buildReport, exportStatus, isCounted, readSettings, splitStorage, tombstoneKey, yearsIn } from './stats.js';
 import { updateBadge } from './badge.js';
+import { chosenLang, initI18n, lang, num, t, tn } from './i18n.js';
+
+await initI18n();
 
 const $ = (id) => document.getElementById(id);
-const nf = new Intl.NumberFormat('en');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const nf = { format: num };
+// Report keys (as in stats.js) and their names in the page language.
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const dayName = (i, width = 'short') => new Date(2024, 0, 1 + i).toLocaleDateString(lang, { weekday: width }); // 2024-01-01 is a Monday
+const WEEKDAY_NAMES = Object.fromEntries(WEEKDAYS.map((w, i) => [w, dayName(i)]));
+const capitalize = (x) => x.charAt(0).toLocaleUpperCase(lang) + x.slice(1);
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString(lang, { month: 'short' }));
 const LIST_SHORT = 10;
 const PLAYS_PAGE = 50;
 const Cover = globalThis.YTMCover;
@@ -30,12 +37,11 @@ function tipAttrs(value, label) {
   return { 'data-tip': value, 'data-tip-label': label, tabindex: '0', 'aria-label': `${label}: ${value}` };
 }
 
-const plural = (n, one, many = one + 's') => `${nf.format(n)} ${n === 1 ? one : many}`;
-const fmtMin = (m) => (m >= 120 ? `${nf.format(Math.round(m / 6) / 10)} h` : `${nf.format(Math.round(m))} min`);
-const fmtDate = (d, opts = { month: 'short', day: 'numeric' }) => new Date(d + 'T12:00').toLocaleDateString('en', opts);
+const fmtMin = (m) => (m >= 120 ? t('unitHours', num(Math.round(m / 6) / 10)) : t('unitMinutes', num(Math.round(m))));
+const fmtDate = (d, opts = { month: 'short', day: 'numeric' }) => new Date(d + 'T12:00').toLocaleDateString(lang, opts);
 const hourLabel = (h) => `${String(h).padStart(2, '0')}:00`;
 const fmtLen = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
-const fmtWhen = (ms) => new Date(ms).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const fmtWhen = (ms) => new Date(ms).toLocaleString(lang, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
 // The cached copy of a cover, or a placeholder. Never a network request.
 function coverEl(art) {
@@ -56,19 +62,20 @@ function quant(v, max) {
 
 function renderHero(r, periodName) {
   const hours = r.totals.hours;
-  $('heroValue').textContent = hours >= 1 ? nf.format(Math.round(hours)) : nf.format(Math.round(r.totals.minutes));
-  $('heroLabel').textContent = `${hours >= 1 ? 'hours' : 'minutes'} of music ${periodName}`;
+  const value = hours >= 1 ? Math.round(hours) : Math.round(r.totals.minutes);
+  $('heroValue').textContent = num(value);
+  $('heroLabel').textContent = tn(hours >= 1 ? 'heroHours' : 'heroMinutes', value, periodName);
 
-  const t = r.totals;
+  const tot = r.totals;
   const tiles = [
-    ['Plays', nf.format(t.plays)],
-    ['Tracks', nf.format(t.uniqueTracks)],
-    ['Artists', nf.format(t.uniqueArtists)],
-    ['Albums', nf.format(t.uniqueAlbums)],
-    ['Active days', nf.format(t.activeDays)],
-    ['Longest streak', plural(r.highlights.longestStreak.days, 'day')],
-    ['Skip rate', `${t.skipRate}%`],
-    ['Liked plays', t.likedPlayShare == null ? '—' : `${t.likedPlayShare}%`]
+    [t('tilePlays'), num(tot.plays)],
+    [t('tileTracks'), num(tot.uniqueTracks)],
+    [t('tileArtists'), num(tot.uniqueArtists)],
+    [t('tileAlbums'), num(tot.uniqueAlbums)],
+    [t('tileActiveDays'), num(tot.activeDays)],
+    [t('tileLongestStreak'), tn('nDays', r.highlights.longestStreak.days)],
+    [t('tileSkipRate'), t('percent', num(tot.skipRate))],
+    [t('tileLikedPlays'), tot.likedPlayShare == null ? '—' : t('percent', num(tot.likedPlayShare))]
   ];
   $('tiles').replaceChildren(...tiles.map(([label, value]) =>
     el('div', {}, el('div', { class: 'tile-label' }, label), el('div', { class: 'tile-value' }, value))));
@@ -77,17 +84,18 @@ function renderHero(r, periodName) {
 function renderHighlights(r) {
   const h = r.highlights;
   const a = r.topArtists[0];
-  const t = r.topTracks[0];
+  const tr = r.topTracks[0];
   const cards = [];
-  if (a) cards.push(['Top artist', a.artist, `${plural(a.plays, 'play')} · ${fmtMin(a.minutes)}`]);
-  if (t) cards.push(['Top track', t.title, `${t.artist} · ${plural(t.plays, 'play')}`]);
-  if (h.biggestDay) cards.push(['Biggest day', fmtDate(h.biggestDay.date, { month: 'long', day: 'numeric', year: 'numeric' }),
-    `${fmtMin(h.biggestDay.minutes)} · ${plural(h.biggestDay.plays, 'play')}`]);
-  if (h.onRepeat) cards.push(['On repeat', h.onRepeat.title,
-    `${plural(h.onRepeat.playsThatDay, 'time')} on ${fmtDate(h.onRepeat.date)}`]);
-  if (h.longestLoop) cards.push(['On loop', h.longestLoop.title,
-    `${plural(h.longestLoop.times, 'time')} in a row on ${fmtDate(h.longestLoop.date)}`]);
-  if (r.totals.plays) cards.push(['Peak time', `${h.peakWeekday} · ${hourLabel(h.peakHour)}`, 'when you listen the most']);
+  if (a) cards.push([t('hlTopArtist'), a.artist, `${tn('nPlays', a.plays)} · ${fmtMin(a.minutes)}`]);
+  if (tr) cards.push([t('hlTopTrack'), tr.title, `${tr.artist} · ${tn('nPlays', tr.plays)}`]);
+  if (h.biggestDay) cards.push([t('hlBiggestDay'), fmtDate(h.biggestDay.date, { month: 'long', day: 'numeric', year: 'numeric' }),
+    `${fmtMin(h.biggestDay.minutes)} · ${tn('nPlays', h.biggestDay.plays)}`]);
+  if (h.onRepeat) cards.push([t('hlOnRepeat'), h.onRepeat.title,
+    t('timesOnDate', tn('nTimes', h.onRepeat.playsThatDay), fmtDate(h.onRepeat.date))]);
+  if (h.longestLoop) cards.push([t('hlOnLoop'), h.longestLoop.title,
+    t('timesInARowOnDate', tn('nTimes', h.longestLoop.times), fmtDate(h.longestLoop.date))]);
+  if (r.totals.plays) cards.push([t('hlPeakTime'),
+    `${capitalize(dayName(WEEKDAYS.indexOf(h.peakWeekday), 'long'))} · ${hourLabel(h.peakHour)}`, t('peakTimeSub')]);
   $('highlights').replaceChildren(...cards.map(([label, main, sub]) =>
     el('div', { class: 'card' },
       el('div', { class: 'hl-label' }, label),
@@ -119,12 +127,12 @@ function renderRank(listId, rows, emptyText, withCovers = false) {
         el('span', { class: 'val' }, r.valueLabel)))));
   draw(LIST_SHORT);
   if (rows.length > LIST_SHORT) {
-    const btn = el('button', { class: 'more' }, `Show all ${rows.length}`);
+    const btn = el('button', { class: 'more' }, t('showAll', num(rows.length)));
     btn.addEventListener('click', () => {
       const open = btn.dataset.open !== '1';
       draw(open ? rows.length : LIST_SHORT);
       btn.dataset.open = open ? '1' : '0';
-      btn.textContent = open ? 'Show fewer' : `Show all ${rows.length}`;
+      btn.textContent = open ? t('showFewer') : t('showAll', num(rows.length));
     });
     card.append(btn);
   }
@@ -133,44 +141,44 @@ function renderRank(listId, rows, emptyText, withCovers = false) {
 function renderLists(r) {
   renderRank('topArtists', r.topArtists.map((a) => ({
     name: a.artist, value: a.plays, valueLabel: nf.format(a.plays),
-    tip: `${plural(a.plays, 'play')} · ${fmtMin(a.minutes)}`
-  })), 'No artists yet');
-  renderRank('topTracks', r.topTracks.map((t) => ({
-    name: t.title, sub: t.artist, value: t.plays, valueLabel: nf.format(t.plays), art: t.art,
-    tip: `${plural(t.plays, 'play')} · ${fmtMin(t.minutes)} · ${t.artist}`
-  })), 'No tracks yet', true);
+    tip: `${tn('nPlays', a.plays)} · ${fmtMin(a.minutes)}`
+  })), t('noArtists'));
+  renderRank('topTracks', r.topTracks.map((x) => ({
+    name: x.title, sub: x.artist, value: x.plays, valueLabel: num(x.plays), art: x.art,
+    tip: `${tn('nPlays', x.plays)} · ${fmtMin(x.minutes)} · ${x.artist}`
+  })), t('noTracks'), true);
   renderRank('topAlbums', r.topAlbums.map((a) => ({
     name: a.album, sub: a.artist, value: a.plays, valueLabel: nf.format(a.plays), art: a.art,
-    tip: `${plural(a.plays, 'play')} · ${fmtMin(a.minutes)} · ${a.artist}`
-  })), 'No albums yet', true);
+    tip: `${tn('nPlays', a.plays)} · ${fmtMin(a.minutes)} · ${a.artist}`
+  })), t('noAlbums'), true);
   renderRank('discoveries', r.discoveries.map((a) => ({
     name: a.artist, value: a.minutes, valueLabel: fmtMin(a.minutes),
-    tip: `${fmtMin(a.minutes)} · ${plural(a.plays, 'play')}`
-  })), 'Nothing new in this period');
+    tip: `${fmtMin(a.minutes)} · ${tn('nPlays', a.plays)}`
+  })), t('nothingNew'));
   $('discoveriesNote').textContent = r.totals.newArtists
-    ? `${plural(r.totals.newArtists, 'artist')} you heard for the first time.` : '';
-  renderRank('turnedUp', r.turnedUp.map((t) => ({
-    name: t.title, sub: t.artist, value: t.turnedUp, valueLabel: nf.format(t.turnedUp),
-    tip: `turned up ${plural(t.turnedUp, 'time')} · ${plural(t.plays, 'play')}`
-  })), 'Nothing yet. Raise the volume on a track you love.');
-  renderRank('onLoop', r.onLoop.map((t) => ({
-    name: t.title, sub: t.artist, value: t.loops, valueLabel: nf.format(t.loops),
-    tip: `${plural(t.loops, 'repeat')} · longest run ${plural(t.longestLoop, 'time')} in a row`
-  })), 'No loops yet.');
-  const noLikes = 'Like status is recorded from version 0.0.7 on.';
+    ? tn('discoveriesNote', r.totals.newArtists) : '';
+  renderRank('turnedUp', r.turnedUp.map((x) => ({
+    name: x.title, sub: x.artist, value: x.turnedUp, valueLabel: num(x.turnedUp),
+    tip: `${t('turnedUpTimes', tn('nTimes', x.turnedUp))} · ${tn('nPlays', x.plays)}`
+  })), t('turnedUpEmpty'));
+  renderRank('onLoop', r.onLoop.map((x) => ({
+    name: x.title, sub: x.artist, value: x.loops, valueLabel: num(x.loops),
+    tip: `${tn('nRepeats', x.loops)} · ${t('longestRun', tn('nTimes', x.longestLoop))}`
+  })), t('noLoops'));
+  const noLikes = t('noLikes');
   const anyRated = r.totals.likedPlayShare != null;
-  renderRank('neverLiked', r.neverLiked.map((t) => ({
-    name: t.title, sub: t.artist, value: t.plays, valueLabel: nf.format(t.plays),
-    tip: `${plural(t.plays, 'play')} · ${fmtMin(t.minutes)} · not liked`
-  })), anyRated ? 'Everything you play a lot is liked.' : noLikes);
-  renderRank('dislikedButPlayed', r.dislikedButPlayed.map((t) => ({
-    name: t.title, sub: t.artist, value: t.plays, valueLabel: nf.format(t.plays),
-    tip: `${plural(t.plays, 'play')} despite a dislike`
-  })), anyRated ? 'Nothing disliked got played.' : noLikes);
-  renderRank('mostSkipped', r.mostSkipped.map((t) => ({
-    name: t.title, sub: t.artist, value: t.skips, valueLabel: nf.format(t.skips),
-    tip: `${plural(t.skips, 'skip')} · ${plural(t.plays, 'full play')}`
-  })), 'No skips. Impressive.');
+  renderRank('neverLiked', r.neverLiked.map((x) => ({
+    name: x.title, sub: x.artist, value: x.plays, valueLabel: num(x.plays),
+    tip: `${tn('nPlays', x.plays)} · ${fmtMin(x.minutes)} · ${t('notLiked')}`
+  })), anyRated ? t('allLiked') : noLikes);
+  renderRank('dislikedButPlayed', r.dislikedButPlayed.map((x) => ({
+    name: x.title, sub: x.artist, value: x.plays, valueLabel: num(x.plays),
+    tip: t('despiteDislike', tn('nPlays', x.plays))
+  })), anyRated ? t('noDislikedPlayed') : noLikes);
+  renderRank('mostSkipped', r.mostSkipped.map((x) => ({
+    name: x.title, sub: x.artist, value: x.skips, valueLabel: num(x.skips),
+    tip: `${tn('nSkips', x.skips)} · ${tn('nFullPlays', x.plays)}`
+  })), t('noSkips'));
 }
 
 function renderMonths(r, year) {
@@ -192,13 +200,13 @@ function renderMonths(r, year) {
   const sparse = rows.length > 16; // label every 3rd month when there are many
 
   $('months').replaceChildren(...rows.map((m, i) =>
-    el('div', { class: 'col', ...tipAttrs(`${fmtMin(m.minutes)} · ${plural(m.plays, 'play')}`, label(m.month)) },
+    el('div', { class: 'col', ...tipAttrs(`${fmtMin(m.minutes)} · ${tn('nPlays', m.plays)}`, label(m.month)) },
       i === peak && m.minutes ? el('span', { class: 'cap' }, fmtMin(m.minutes)) : null,
       el('div', { class: 'colbar', style: `height:${(m.minutes / max) * 85}%` }))));
   $('monthLabels').replaceChildren(...rows.map((m, i) =>
     el('span', {}, !sparse || i % 3 === 0 ? label(m.month) : '')));
   $('monthsTable').replaceChildren(
-    el('tr', {}, el('th', {}, 'Month'), el('th', {}, 'Minutes'), el('th', {}, 'Plays')),
+    el('tr', {}, el('th', {}, t('thMonth')), el('th', {}, t('thMinutes')), el('th', {}, t('thPlays'))),
     ...rows.map((m) => el('tr', {}, el('td', {}, label(m.month)), el('td', {}, nf.format(m.minutes)), el('td', {}, nf.format(m.plays)))));
 }
 
@@ -214,16 +222,16 @@ function renderHeat(r) {
   const kids = [el('span')];
   for (let h = 0; h < 24; h++) kids.push(el('span', { class: 'hl' }, h % 6 === 0 ? String(h) : ''));
   for (const w of WEEKDAYS) {
-    kids.push(el('span', { class: 'rl' }, w));
+    kids.push(el('span', { class: 'rl' }, WEEKDAY_NAMES[w]));
     heat[w].forEach((m, h) => kids.push(el('div', {
       class: 'cell', 'data-q': String(quant(m, max)),
-      'data-tip': fmtMin(m), 'data-tip-label': `${w} ${hourLabel(h)}–${hourLabel((h + 1) % 24)}`
+      'data-tip': fmtMin(m), 'data-tip-label': `${WEEKDAY_NAMES[w]} ${hourLabel(h)}–${hourLabel((h + 1) % 24)}`
     })));
   }
   $('heat').replaceChildren(...kids);
-  legend('heatLegend', 'Less', 'More');
+  legend('heatLegend', t('legendLess'), t('legendMore'));
   $('heatTable').replaceChildren(
-    el('tr', {}, el('th', {}, 'Hour'), ...WEEKDAYS.map((w) => el('th', {}, w))),
+    el('tr', {}, el('th', {}, t('thHour')), ...WEEKDAYS.map((w) => el('th', {}, WEEKDAY_NAMES[w]))),
     ...Array.from({ length: 24 }, (_, h) =>
       el('tr', {}, el('td', {}, hourLabel(h)), ...WEEKDAYS.map((w) => el('td', {}, nf.format(heat[w][h]))))));
 }
@@ -245,7 +253,7 @@ function renderCalendar(r, year) {
     const d = byDay.get(key);
     cells.push(el('div', {
       class: 'cell', 'data-q': String(quant(d?.minutes, max)),
-      'data-tip': d ? `${fmtMin(d.minutes)} · ${plural(d.plays, 'play')}` : 'No music',
+      'data-tip': d ? `${fmtMin(d.minutes)} · ${tn('nPlays', d.plays)}` : t('noMusic'),
       'data-tip-label': fmtDate(key, { weekday: 'short', month: 'short', day: 'numeric' })
     }));
   }
@@ -255,7 +263,7 @@ function renderCalendar(r, year) {
     for (let i = 0; i < 7; i++) out.push(cells[c * 7 + i] || el('span'));
   }
   $('calendar').replaceChildren(...out);
-  legend('calLegend', 'Less', 'More');
+  legend('calLegend', t('legendLess'), t('legendMore'));
 }
 
 // ---------- plays: view and delete ----------
@@ -282,21 +290,21 @@ function renderPlays() {
   const rows = matchingPlays();
   const settings = readSettings(all.settings);
   const searching = !!$('playSearch').value.trim();
-  $('playCount').textContent = searching ? `${plural(rows.length, 'match', 'matches')}` : plural(rows.length, 'play');
+  $('playCount').textContent = searching ? tn('nMatches', rows.length) : tn('nPlays', rows.length);
   $('deleteMatching').hidden = !searching || !rows.length;
-  $('deleteMatching').textContent = `Delete ${plural(rows.length, 'matching play')}`;
+  $('deleteMatching').textContent = tn('deleteMatching', rows.length);
   $('plays').replaceChildren(...(rows.length ? rows.slice(0, playsShown).map(({ p, m }) => {
     const skip = !isCounted(p, settings);
-    const del = el('button', { class: 'del', title: 'Delete this play', 'aria-label': `Delete play of ${m.t}, ${fmtWhen(p.s)}` }, '✕');
+    const del = el('button', { class: 'del', title: t('deletePlayTitle'), 'aria-label': t('deletePlayLabel', m.t, fmtWhen(p.s)) }, '✕');
     del.addEventListener('click', () => deletePlays([p]));
     return el('li', {},
       coverEl(m.art),
-      el('div', { class: 'title' }, m.t, skip ? el('span', { class: 'skip' }, 'skip') : null,
+      el('div', { class: 'title' }, m.t, skip ? el('span', { class: 'skip' }, t('skipBadge')) : null,
         el('small', {}, [m.a, m.al].filter(Boolean).join(' · '))),
       el('span', { class: 'when' }, fmtWhen(p.s)),
-      el('span', { class: 'len', title: 'listened / track length' }, `${fmtLen(p.l)} / ${p.d ? fmtLen(p.d) : '?'}`),
+      el('span', { class: 'len', title: t('lengthTitle') }, `${fmtLen(p.l)} / ${p.d ? fmtLen(p.d) : '?'}`),
       del);
-  }) : [el('li', { class: 'empty-list' }, searching ? 'Nothing matches.' : 'No plays in this period.')]));
+  }) : [el('li', { class: 'empty-list' }, searching ? t('nothingMatches') : t('noPlaysPeriod'))]));
   $('morePlays').hidden = rows.length <= playsShown;
 }
 
@@ -318,7 +326,7 @@ async function deletePlays(plays) {
   await browser.storage.local.set(Object.fromEntries(keys.map((k) => [tombstoneKey(k), { at }])));
   await browser.storage.local.remove(keys);
   await load();
-  toast(`Deleted ${plural(plays.length, 'play')}`, true);
+  toast(tn('deletedPlays', plays.length), true);
 }
 
 async function undoDelete() {
@@ -328,14 +336,14 @@ async function undoDelete() {
   await browser.storage.local.set(items);
   await browser.storage.local.remove(Object.keys(items).map(tombstoneKey));
   await load();
-  toast(`Restored ${plural(Object.keys(items).length, 'record')}`, false);
+  toast(tn('restoredRecords', Object.keys(items).length), false);
 }
 
 $('playSearch').addEventListener('input', () => { playsShown = PLAYS_PAGE; renderPlays(); });
 $('morePlays').addEventListener('click', () => { playsShown += PLAYS_PAGE; renderPlays(); });
 $('deleteMatching').addEventListener('click', () => {
   const rows = matchingPlays();
-  if (rows.length && confirm(`Delete ${plural(rows.length, 'play')} matching "${$('playSearch').value.trim()}"?`)) {
+  if (rows.length && confirm(tn('confirmDelete', rows.length, $('playSearch').value.trim()))) {
     deletePlays(rows.map((r) => r.p));
   }
 });
@@ -349,9 +357,9 @@ function renderSettings() {
   $('countMinutes').value = s.countMinutes;
   $('exportEvery').value = String(s.exportEveryDays);
   const ex = exportStatus(all);
-  $('lastExport').textContent = (all.lastExport
-    ? `Last export: ${new Date(all.lastExport).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}.`
-    : 'Not exported yet.') + (ex.due ? ' Time for a new one.' : '');
+  $('lastExport').textContent = [all.lastExport
+    ? t('lastExport', new Date(all.lastExport).toLocaleDateString(lang, { month: 'short', day: 'numeric', year: 'numeric' }))
+    : t('notExported'), ex.due ? t('timeForNew') : ''].join(' ').trim();
 }
 
 async function saveSettings(next) {
@@ -414,10 +422,10 @@ function render() {
   $('emptyState')?.remove();
   if (empty) {
     $('main').prepend(el('p', { class: 'empty-state', id: 'emptyState' },
-      'Nothing recorded yet. Play something on music.youtube.com and come back.'));
+      t('emptyState')));
     return;
   }
-  renderHero(report, year ? `in ${year}` : 'all time');
+  renderHero(report, year ? t('periodYear', String(year)) : t('periodAll'));
   renderHighlights(report);
   renderLists(report);
   renderMonths(report, year);
@@ -439,13 +447,19 @@ async function load() {
   if (!years.length) years.push(new Date().getFullYear());
   $('period').replaceChildren(
     ...years.reverse().map((y) => new Option(String(y), String(y))),
-    new Option('All time', 'all'));
+    new Option(t('allTime'), 'all'));
   if (keep && [...$('period').options].some((o) => o.value === keep)) $('period').value = keep;
-  $('status').textContent = `${plural(plays.length, 'play')} stored`;
+  $('status').textContent = tn('playsStored', plays.length);
   render();
 }
 
 $('period').addEventListener('change', () => { playsShown = PLAYS_PAGE; render(); });
+$('version').textContent = 'v' + browser.runtime.getManifest().version;
+$('lang').value = chosenLang();
+$('lang').addEventListener('change', () => {
+  localStorage.setItem('lang', $('lang').value);
+  location.reload();
+});
 $('download').addEventListener('click', () => download(`ytm-recap-${$('period').value}.json`, report));
 $('export').addEventListener('click', async () => {
   // Covers stay out: they are a cache, and would make the file many times larger.
@@ -470,9 +484,9 @@ $('import').addEventListener('change', async (e) => {
     // file or here keep deleted plays deleted.
     await browser.storage.local.set(items);
     await load();
-    $('status').textContent = `Imported ${plural(Object.keys(items).length, 'entry', 'entries')}`;
+    $('status').textContent = tn('importedEntries', Object.keys(items).length);
   } catch (err) {
-    $('status').textContent = 'Import failed: ' + err.message;
+    $('status').textContent = t('importFailed', err.message);
   }
   e.target.value = '';
 });

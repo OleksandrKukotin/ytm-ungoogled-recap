@@ -5,10 +5,11 @@ import { exportStatus } from './stats.js';
 
 export async function updateBadge() {
   try {
-    const { due, days } = exportStatus(await browser.storage.local.get(null));
+    const { due } = exportStatus(await browser.storage.local.get(null));
     await browser.action.setBadgeText({ text: due ? '!' : '' });
     if (due) await browser.action.setBadgeBackgroundColor({ color: '#257de0' });
-    await browser.action.setTitle({ title: due ? `YTM Recap: last export ${days} days ago` : null });
+    // browser.i18n: the event page follows Firefox's language, not the page choice.
+    await browser.action.setTitle({ title: due ? browser.i18n.getMessage('badgeTitle') : null });
   } catch (_) {
     // no badge where the browser has none (Firefox for Android)
   }

@@ -201,3 +201,4 @@ img.cover { animation: cover-in .3s ease-out; }
   border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; width: 4.5em;
 }
 .settings .muted { display: block; line-height: 1.45; font-size: 13px; }
+.bar h1 .version { font-size: 12px; font-weight: 400; color: var(--ink-2); margin-left: 6px; font-variant-numeric: tabular-nums; }

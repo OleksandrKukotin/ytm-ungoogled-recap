@@ -1,0 +1,533 @@
+{
+  "extName": {
+    "message": "YTM Ungoogled Recap"
+  },
+  "extDescription": {
+    "message": "Локальна статистика прослуховувань YouTube Music. Ваші дані не залишають браузер."
+  },
+  "badgeTitle": {
+    "message": "YTM Recap: час експортувати дані"
+  },
+  "popupOpen": {
+    "message": "Відкрити статистику"
+  },
+  "popupSummary": {
+    "message": "$1: $2 · $3"
+  },
+  "popupTop": {
+    "message": "Топ: $1"
+  },
+  "reminderNever": {
+    "message": "Ще жодного експорту. Експортуйте дані на сторінці статистики: видалення розширення стирає їх."
+  },
+  "labelPeriod": {
+    "message": "Період"
+  },
+  "labelTheme": {
+    "message": "Тема"
+  },
+  "labelLanguage": {
+    "message": "Мова"
+  },
+  "optionAuto": {
+    "message": "Авто"
+  },
+  "themeLight": {
+    "message": "Світла"
+  },
+  "themeDark": {
+    "message": "Темна"
+  },
+  "allTime": {
+    "message": "Увесь час"
+  },
+  "periodYear": {
+    "message": "у $1 році"
+  },
+  "periodAll": {
+    "message": "за весь час"
+  },
+  "tilePlays": {
+    "message": "Прослуховування"
+  },
+  "tileTracks": {
+    "message": "Треки"
+  },
+  "tileArtists": {
+    "message": "Виконавці"
+  },
+  "tileAlbums": {
+    "message": "Альбоми"
+  },
+  "tileActiveDays": {
+    "message": "Активні дні"
+  },
+  "tileLongestStreak": {
+    "message": "Найдовша серія"
+  },
+  "tileSkipRate": {
+    "message": "Частка пропусків"
+  },
+  "tileLikedPlays": {
+    "message": "Вподобані прослуховування"
+  },
+  "percent": {
+    "message": "$1%"
+  },
+  "unitHours": {
+    "message": "$1 год"
+  },
+  "unitMinutes": {
+    "message": "$1 хв"
+  },
+  "hlTopArtist": {
+    "message": "Топ-виконавець"
+  },
+  "hlTopTrack": {
+    "message": "Топ-трек"
+  },
+  "hlBiggestDay": {
+    "message": "Найбільший день"
+  },
+  "hlOnRepeat": {
+    "message": "На повторі"
+  },
+  "hlOnLoop": {
+    "message": "По колу"
+  },
+  "hlPeakTime": {
+    "message": "Пікова година"
+  },
+  "peakTimeSub": {
+    "message": "коли ви слухаєте найбільше"
+  },
+  "timesOnDate": {
+    "message": "$1 за $2"
+  },
+  "timesInARowOnDate": {
+    "message": "$1 поспіль, $2"
+  },
+  "showAll": {
+    "message": "Показати всі $1"
+  },
+  "showFewer": {
+    "message": "Згорнути"
+  },
+  "showMore": {
+    "message": "Показати ще"
+  },
+  "topArtists": {
+    "message": "Топ виконавців"
+  },
+  "topTracks": {
+    "message": "Топ треків"
+  },
+  "topAlbums": {
+    "message": "Топ альбомів"
+  },
+  "noArtists": {
+    "message": "Поки немає виконавців"
+  },
+  "noTracks": {
+    "message": "Поки немає треків"
+  },
+  "noAlbums": {
+    "message": "Поки немає альбомів"
+  },
+  "minutesByMonth": {
+    "message": "Хвилини за місяцями"
+  },
+  "showAsTable": {
+    "message": "Показати таблицею"
+  },
+  "thMonth": {
+    "message": "Місяць"
+  },
+  "thMinutes": {
+    "message": "Хвилини"
+  },
+  "thPlays": {
+    "message": "Прослуховування"
+  },
+  "thHour": {
+    "message": "Година"
+  },
+  "whenYouListen": {
+    "message": "Коли ви слухаєте"
+  },
+  "legendLess": {
+    "message": "Менше"
+  },
+  "legendMore": {
+    "message": "Більше"
+  },
+  "everyDay": {
+    "message": "Щодня"
+  },
+  "noMusic": {
+    "message": "Без музики"
+  },
+  "discoveries": {
+    "message": "Відкриття"
+  },
+  "nothingNew": {
+    "message": "За цей період нічого нового"
+  },
+  "turnedUp": {
+    "message": "Гучніше"
+  },
+  "turnedUpNote": {
+    "message": "Треки, яким ви додали гучності під час прослуховування."
+  },
+  "turnedUpTimes": {
+    "message": "гучніше $1"
+  },
+  "turnedUpEmpty": {
+    "message": "Поки нічого. Додайте гучності треку, який любите."
+  },
+  "mostSkipped": {
+    "message": "Найчастіше пропущені"
+  },
+  "noSkips": {
+    "message": "Жодного пропуску. Вражає."
+  },
+  "onLoop": {
+    "message": "По колу"
+  },
+  "onLoopNote": {
+    "message": "Треки, які ви вмикали кілька разів поспіль."
+  },
+  "longestRun": {
+    "message": "найдовше — $1 поспіль"
+  },
+  "noLoops": {
+    "message": "Поки нічого по колу."
+  },
+  "neverLiked": {
+    "message": "Часто граєте, але без лайка"
+  },
+  "neverLikedNote": {
+    "message": "Може, варто вподобати?"
+  },
+  "notLiked": {
+    "message": "без лайка"
+  },
+  "allLiked": {
+    "message": "Усе, що ви часто слухаєте, вподобане."
+  },
+  "dislikedButPlayed": {
+    "message": "Дизлайкнуті, але звучать"
+  },
+  "dislikedNote": {
+    "message": "Пальчик униз, а вони тут."
+  },
+  "despiteDislike": {
+    "message": "$1 попри дизлайк"
+  },
+  "noDislikedPlayed": {
+    "message": "Нічого з дизлайкнутого не звучало."
+  },
+  "noLikes": {
+    "message": "Лайки записуються, починаючи з версії 0.0.7."
+  },
+  "plays": {
+    "message": "Прослуховування"
+  },
+  "searchPlaceholder": {
+    "message": "Пошук за назвою, виконавцем чи альбомом"
+  },
+  "searchLabel": {
+    "message": "Пошук прослуховувань"
+  },
+  "skipBadge": {
+    "message": "пропуск"
+  },
+  "deletePlayTitle": {
+    "message": "Видалити це прослуховування"
+  },
+  "deletePlayLabel": {
+    "message": "Видалити прослуховування «$1», $2"
+  },
+  "lengthTitle": {
+    "message": "прослухано / тривалість треку"
+  },
+  "nothingMatches": {
+    "message": "Нічого не знайдено."
+  },
+  "noPlaysPeriod": {
+    "message": "За цей період прослуховувань немає."
+  },
+  "undo": {
+    "message": "Скасувати"
+  },
+  "settings": {
+    "message": "Налаштування"
+  },
+  "countBefore": {
+    "message": "Прослуховування зараховується після"
+  },
+  "countMiddle": {
+    "message": "% треку або"
+  },
+  "countAfter": {
+    "message": "хв — що настане раніше."
+  },
+  "minutesLabel": {
+    "message": "хвилини"
+  },
+  "countHint": {
+    "message": "Усе коротше — пропуск. Зміни діють на всю історію."
+  },
+  "remindLabel": {
+    "message": "Нагадувати про експорт"
+  },
+  "exportNever": {
+    "message": "ніколи"
+  },
+  "exportWeek": {
+    "message": "щотижня"
+  },
+  "export2Weeks": {
+    "message": "раз на 2 тижні"
+  },
+  "exportMonth": {
+    "message": "щомісяця"
+  },
+  "export3Months": {
+    "message": "раз на 3 місяці"
+  },
+  "lastExport": {
+    "message": "Останній експорт: $1."
+  },
+  "notExported": {
+    "message": "Ще жодного експорту."
+  },
+  "timeForNew": {
+    "message": "Час зробити новий."
+  },
+  "restoreDefaults": {
+    "message": "Відновити типові"
+  },
+  "yourData": {
+    "message": "Ваші дані"
+  },
+  "downloadReport": {
+    "message": "Завантажити report.json"
+  },
+  "exportRaw": {
+    "message": "Експортувати сирі дані"
+  },
+  "importRaw": {
+    "message": "Імпортувати сирі дані"
+  },
+  "importFailed": {
+    "message": "Не вдалося імпортувати: $1"
+  },
+  "emptyState": {
+    "message": "Поки нічого не записано. Увімкніть щось на music.youtube.com і повертайтеся."
+  },
+  "nPlays_one": {
+    "message": "$1 прослуховування"
+  },
+  "nPlays_few": {
+    "message": "$1 прослуховування"
+  },
+  "nPlays_many": {
+    "message": "$1 прослуховувань"
+  },
+  "nPlays_other": {
+    "message": "$1 прослуховування"
+  },
+  "nDays_one": {
+    "message": "$1 день"
+  },
+  "nDays_few": {
+    "message": "$1 дні"
+  },
+  "nDays_many": {
+    "message": "$1 днів"
+  },
+  "nDays_other": {
+    "message": "$1 дня"
+  },
+  "nTimes_one": {
+    "message": "$1 раз"
+  },
+  "nTimes_few": {
+    "message": "$1 рази"
+  },
+  "nTimes_many": {
+    "message": "$1 разів"
+  },
+  "nTimes_other": {
+    "message": "$1 раза"
+  },
+  "nRepeats_one": {
+    "message": "$1 повтор"
+  },
+  "nRepeats_few": {
+    "message": "$1 повтори"
+  },
+  "nRepeats_many": {
+    "message": "$1 повторів"
+  },
+  "nRepeats_other": {
+    "message": "$1 повтору"
+  },
+  "nSkips_one": {
+    "message": "$1 пропуск"
+  },
+  "nSkips_few": {
+    "message": "$1 пропуски"
+  },
+  "nSkips_many": {
+    "message": "$1 пропусків"
+  },
+  "nSkips_other": {
+    "message": "$1 пропуску"
+  },
+  "nFullPlays_one": {
+    "message": "$1 повне прослуховування"
+  },
+  "nFullPlays_few": {
+    "message": "$1 повні прослуховування"
+  },
+  "nFullPlays_many": {
+    "message": "$1 повних прослуховувань"
+  },
+  "nFullPlays_other": {
+    "message": "$1 повного прослуховування"
+  },
+  "nMatches_one": {
+    "message": "$1 збіг"
+  },
+  "nMatches_few": {
+    "message": "$1 збіги"
+  },
+  "nMatches_many": {
+    "message": "$1 збігів"
+  },
+  "nMatches_other": {
+    "message": "$1 збігу"
+  },
+  "heroHours_one": {
+    "message": "година музики $2"
+  },
+  "heroHours_few": {
+    "message": "години музики $2"
+  },
+  "heroHours_many": {
+    "message": "годин музики $2"
+  },
+  "heroHours_other": {
+    "message": "години музики $2"
+  },
+  "heroMinutes_one": {
+    "message": "хвилина музики $2"
+  },
+  "heroMinutes_few": {
+    "message": "хвилини музики $2"
+  },
+  "heroMinutes_many": {
+    "message": "хвилин музики $2"
+  },
+  "heroMinutes_other": {
+    "message": "хвилини музики $2"
+  },
+  "discoveriesNote_one": {
+    "message": "$1 виконавець, якого ви почули вперше."
+  },
+  "discoveriesNote_few": {
+    "message": "$1 виконавці, яких ви почули вперше."
+  },
+  "discoveriesNote_many": {
+    "message": "$1 виконавців, яких ви почули вперше."
+  },
+  "discoveriesNote_other": {
+    "message": "$1 виконавця, яких ви почули вперше."
+  },
+  "deleteMatching_one": {
+    "message": "Видалити знайдене ($1)"
+  },
+  "deleteMatching_few": {
+    "message": "Видалити знайдене ($1)"
+  },
+  "deleteMatching_many": {
+    "message": "Видалити знайдене ($1)"
+  },
+  "deleteMatching_other": {
+    "message": "Видалити знайдене ($1)"
+  },
+  "confirmDelete_one": {
+    "message": "Видалити $1 прослуховування за запитом «$2»?"
+  },
+  "confirmDelete_few": {
+    "message": "Видалити $1 прослуховування за запитом «$2»?"
+  },
+  "confirmDelete_many": {
+    "message": "Видалити $1 прослуховувань за запитом «$2»?"
+  },
+  "confirmDelete_other": {
+    "message": "Видалити $1 прослуховування за запитом «$2»?"
+  },
+  "deletedPlays_one": {
+    "message": "Видалено $1 прослуховування"
+  },
+  "deletedPlays_few": {
+    "message": "Видалено $1 прослуховування"
+  },
+  "deletedPlays_many": {
+    "message": "Видалено $1 прослуховувань"
+  },
+  "deletedPlays_other": {
+    "message": "Видалено $1 прослуховування"
+  },
+  "restoredRecords_one": {
+    "message": "Відновлено $1 запис"
+  },
+  "restoredRecords_few": {
+    "message": "Відновлено $1 записи"
+  },
+  "restoredRecords_many": {
+    "message": "Відновлено $1 записів"
+  },
+  "restoredRecords_other": {
+    "message": "Відновлено $1 запису"
+  },
+  "playsStored_one": {
+    "message": "Збережено $1 прослуховування"
+  },
+  "playsStored_few": {
+    "message": "Збережено $1 прослуховування"
+  },
+  "playsStored_many": {
+    "message": "Збережено $1 прослуховувань"
+  },
+  "playsStored_other": {
+    "message": "Збережено $1 прослуховування"
+  },
+  "importedEntries_one": {
+    "message": "Імпортовано $1 запис"
+  },
+  "importedEntries_few": {
+    "message": "Імпортовано $1 записи"
+  },
+  "importedEntries_many": {
+    "message": "Імпортовано $1 записів"
+  },
+  "importedEntries_other": {
+    "message": "Імпортовано $1 запису"
+  },
+  "reminderDays_one": {
+    "message": "Останній експорт $1 день тому. Експортуйте дані на сторінці статистики."
+  },
+  "reminderDays_few": {
+    "message": "Останній експорт $1 дні тому. Експортуйте дані на сторінці статистики."
+  },
+  "reminderDays_many": {
+    "message": "Останній експорт $1 днів тому. Експортуйте дані на сторінці статистики."
+  },
+  "reminderDays_other": {
+    "message": "Останній експорт $1 дня тому. Експортуйте дані на сторінці статистики."
+  }
+}

@@ -10,13 +10,21 @@
 </head>
 <body>
 <header class="bar">
-  <h1>YTM Ungoogled Recap</h1>
-  <label>Period <select id="period"></select></label>
-  <label>Theme
+  <h1>YTM Ungoogled Recap <span class="version" id="version"></span></h1>
+  <label><span data-i18n="labelPeriod">Period</span> <select id="period"></select></label>
+  <label><span data-i18n="labelTheme">Theme</span>
     <select id="theme">
-      <option value="auto">Auto</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
+      <option value="auto" data-i18n="optionAuto">Auto</option>
+      <option value="light" data-i18n="themeLight">Light</option>
+      <option value="dark" data-i18n="themeDark">Dark</option>
+    </select>
+  </label>
+  <label><span data-i18n="labelLanguage">Language</span>
+    <select id="lang">
+      <option value="auto" data-i18n="optionAuto">Auto</option>
+      <option value="en" lang="en">English</option>
+      <option value="uk" lang="uk">Українська</option>
+      <option value="fr" lang="fr">Français</option>
     </select>
   </label>
 </header>
@@ -32,80 +40,81 @@
 
   <section class="highlights" id="highlights"></section>
 
-  <article class="card span-4"><h2>Top artists</h2><ol class="rank" id="topArtists"></ol></article>
-  <article class="card span-4"><h2>Top tracks</h2><ol class="rank" id="topTracks"></ol></article>
-  <article class="card span-4"><h2>Top albums</h2><ol class="rank" id="topAlbums"></ol></article>
+  <article class="card span-4"><h2 data-i18n="topArtists">Top artists</h2><ol class="rank" id="topArtists"></ol></article>
+  <article class="card span-4"><h2 data-i18n="topTracks">Top tracks</h2><ol class="rank" id="topTracks"></ol></article>
+  <article class="card span-4"><h2 data-i18n="topAlbums">Top albums</h2><ol class="rank" id="topAlbums"></ol></article>
 
   <section class="card span-6" id="monthsCard">
-    <h2>Minutes by month</h2>
+    <h2 data-i18n="minutesByMonth">Minutes by month</h2>
     <div class="columns" id="months"></div>
     <div class="col-labels" id="monthLabels"></div>
-    <details><summary>Show as table</summary><table id="monthsTable"></table></details>
+    <details><summary data-i18n="showAsTable">Show as table</summary><table id="monthsTable"></table></details>
   </section>
 
   <section class="card span-6">
-    <h2>When you listen</h2>
+    <h2 data-i18n="whenYouListen">When you listen</h2>
     <div class="heat" id="heat"></div>
     <div class="legend" id="heatLegend"></div>
-    <details><summary>Show as table</summary><table id="heatTable"></table></details>
+    <details><summary data-i18n="showAsTable">Show as table</summary><table id="heatTable"></table></details>
   </section>
 
   <section class="card" id="calendarCard">
-    <h2>Every day</h2>
+    <h2 data-i18n="everyDay">Every day</h2>
     <div class="cal-wrap"><div class="cal" id="calendar"></div></div>
     <div class="legend" id="calLegend"></div>
   </section>
 
-  <article class="card span-4"><h2>Discoveries</h2><p class="muted" id="discoveriesNote"></p><ol class="rank" id="discoveries"></ol></article>
-  <article class="card span-4"><h2>Turned up</h2><p class="muted" id="turnedUpNote">Tracks you made louder while they played.</p><ol class="rank" id="turnedUp"></ol></article>
-  <article class="card span-4"><h2>Most skipped</h2><ol class="rank" id="mostSkipped"></ol></article>
+  <article class="card span-4"><h2 data-i18n="discoveries">Discoveries</h2><p class="muted" id="discoveriesNote"></p><ol class="rank" id="discoveries"></ol></article>
+  <article class="card span-4"><h2 data-i18n="turnedUp">Turned up</h2><p class="muted" id="turnedUpNote" data-i18n="turnedUpNote">Tracks you made louder while they played.</p><ol class="rank" id="turnedUp"></ol></article>
+  <article class="card span-4"><h2 data-i18n="mostSkipped">Most skipped</h2><ol class="rank" id="mostSkipped"></ol></article>
 
-  <article class="card span-4"><h2>On loop</h2><p class="muted note">Tracks you played back to back.</p><ol class="rank" id="onLoop"></ol></article>
-  <article class="card span-4"><h2>Played a lot, never liked</h2><p class="muted note">Maybe worth a like?</p><ol class="rank" id="neverLiked"></ol></article>
-  <article class="card span-4"><h2>Disliked, still played</h2><p class="muted note">Thumbs down, but here they are.</p><ol class="rank" id="dislikedButPlayed"></ol></article>
+  <article class="card span-4"><h2 data-i18n="onLoop">On loop</h2><p class="muted note" data-i18n="onLoopNote">Tracks you played back to back.</p><ol class="rank" id="onLoop"></ol></article>
+  <article class="card span-4"><h2 data-i18n="neverLiked">Played a lot, never liked</h2><p class="muted note" data-i18n="neverLikedNote">Maybe worth a like?</p><ol class="rank" id="neverLiked"></ol></article>
+  <article class="card span-4"><h2 data-i18n="dislikedButPlayed">Disliked, still played</h2><p class="muted note" data-i18n="dislikedNote">Thumbs down, but here they are.</p><ol class="rank" id="dislikedButPlayed"></ol></article>
 
   <section class="card" id="playsCard">
-    <h2>Plays</h2>
+    <h2 data-i18n="plays">Plays</h2>
     <div class="plays-tools">
-      <input id="playSearch" type="search" placeholder="Search title, artist or album" aria-label="Search plays">
+      <input id="playSearch" type="search" placeholder="Search title, artist or album" aria-label="Search plays" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchLabel">
       <span id="playCount" class="muted"></span>
-      <button id="deleteMatching" hidden>Delete all matching</button>
+      <button id="deleteMatching" hidden></button>
     </div>
     <ol class="plays" id="plays"></ol>
-    <button class="more" id="morePlays" hidden>Show more</button>
+    <button class="more" id="morePlays" hidden data-i18n="showMore">Show more</button>
   </section>
 
   <section class="card keep" id="settingsCard">
-    <h2>Settings</h2>
+    <h2 data-i18n="settings">Settings</h2>
     <div class="settings">
       <p>
-        <label for="countPercent">A play counts after</label>
-        <input id="countPercent" type="number" min="10" max="100" step="5" aria-describedby="countHint"> % of the track or
-        <input id="countMinutes" type="number" min="0.5" max="20" step="0.5" aria-label="minutes" aria-describedby="countHint"> min,
-        whichever comes first.
-        <span class="muted" id="countHint">Anything shorter is a skip. Changes apply to your whole history.</span>
+        <label for="countPercent" data-i18n="countBefore">A play counts after</label>
+        <input id="countPercent" type="number" min="10" max="100" step="5" aria-describedby="countHint">
+        <span data-i18n="countMiddle">% of the track or</span>
+        <input id="countMinutes" type="number" min="0.5" max="20" step="0.5" aria-label="minutes" data-i18n-aria-label="minutesLabel" aria-describedby="countHint">
+        <span data-i18n="countAfter">min, whichever comes first.</span>
+        <span class="muted" id="countHint" data-i18n="countHint">Anything shorter is a skip. Changes apply to your whole history.</span>
       </p>
       <p>
-        <label for="exportEvery">Remind me to export</label>
+        <label for="exportEvery" data-i18n="remindLabel">Remind me to export</label>
         <select id="exportEvery">
-          <option value="0">never</option>
-          <option value="7">every week</option>
-          <option value="14">every 2 weeks</option>
-          <option value="30">every month</option>
-          <option value="90">every 3 months</option>
+          <option value="0" data-i18n="exportNever">never</option>
+          <option value="7" data-i18n="exportWeek">every week</option>
+          <option value="14" data-i18n="export2Weeks">every 2 weeks</option>
+          <option value="30" data-i18n="exportMonth">every month</option>
+          <option value="90" data-i18n="export3Months">every 3 months</option>
         </select>
         <span class="muted" id="lastExport"></span>
       </p>
-      <p><button id="resetSettings">Restore defaults</button></p>
+      <p><button id="resetSettings" data-i18n="restoreDefaults">Restore defaults</button></p>
     </div>
   </section>
 
   <section class="card keep">
-    <h2>Your data</h2>
+    <h2 data-i18n="yourData">Your data</h2>
     <div class="data-actions">
-      <button id="download">Download report.json</button>
-      <button id="export">Export raw data</button>
-      <button id="importBtn">Import raw data</button>
+      <button id="download" data-i18n="downloadReport">Download report.json</button>
+      <button id="export" data-i18n="exportRaw">Export raw data</button>
+      <button id="importBtn" data-i18n="importRaw">Import raw data</button>
       <input id="import" type="file" accept=".json" hidden>
       <span id="status"></span>
     </div>
@@ -113,7 +122,7 @@
 </main>
 
 <div id="tip" role="tooltip" hidden></div>
-<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo">Undo</button></div>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo" data-i18n="undo">Undo</button></div>
 <script type="module" src="recap.js"></script>
 </body>
 </html>

@@ -1,0 +1,431 @@
+{
+  "extName": {
+    "message": "YTM Ungoogled Recap"
+  },
+  "extDescription": {
+    "message": "Local-only listening statistics for YouTube Music. Your data never leaves your browser."
+  },
+  "badgeTitle": {
+    "message": "YTM Recap: time to export your data"
+  },
+  "popupOpen": {
+    "message": "Open recap"
+  },
+  "popupSummary": {
+    "message": "$1: $2 · $3"
+  },
+  "popupTop": {
+    "message": "Top: $1"
+  },
+  "reminderNever": {
+    "message": "Not exported yet. Export your data from the recap page: uninstalling deletes it."
+  },
+  "labelPeriod": {
+    "message": "Period"
+  },
+  "labelTheme": {
+    "message": "Theme"
+  },
+  "labelLanguage": {
+    "message": "Language"
+  },
+  "optionAuto": {
+    "message": "Auto"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "allTime": {
+    "message": "All time"
+  },
+  "periodYear": {
+    "message": "in $1"
+  },
+  "periodAll": {
+    "message": "all time"
+  },
+  "tilePlays": {
+    "message": "Plays"
+  },
+  "tileTracks": {
+    "message": "Tracks"
+  },
+  "tileArtists": {
+    "message": "Artists"
+  },
+  "tileAlbums": {
+    "message": "Albums"
+  },
+  "tileActiveDays": {
+    "message": "Active days"
+  },
+  "tileLongestStreak": {
+    "message": "Longest streak"
+  },
+  "tileSkipRate": {
+    "message": "Skip rate"
+  },
+  "tileLikedPlays": {
+    "message": "Liked plays"
+  },
+  "percent": {
+    "message": "$1%"
+  },
+  "unitHours": {
+    "message": "$1 h"
+  },
+  "unitMinutes": {
+    "message": "$1 min"
+  },
+  "hlTopArtist": {
+    "message": "Top artist"
+  },
+  "hlTopTrack": {
+    "message": "Top track"
+  },
+  "hlBiggestDay": {
+    "message": "Biggest day"
+  },
+  "hlOnRepeat": {
+    "message": "On repeat"
+  },
+  "hlOnLoop": {
+    "message": "On loop"
+  },
+  "hlPeakTime": {
+    "message": "Peak time"
+  },
+  "peakTimeSub": {
+    "message": "when you listen the most"
+  },
+  "timesOnDate": {
+    "message": "$1 on $2"
+  },
+  "timesInARowOnDate": {
+    "message": "$1 in a row on $2"
+  },
+  "showAll": {
+    "message": "Show all $1"
+  },
+  "showFewer": {
+    "message": "Show fewer"
+  },
+  "showMore": {
+    "message": "Show more"
+  },
+  "topArtists": {
+    "message": "Top artists"
+  },
+  "topTracks": {
+    "message": "Top tracks"
+  },
+  "topAlbums": {
+    "message": "Top albums"
+  },
+  "noArtists": {
+    "message": "No artists yet"
+  },
+  "noTracks": {
+    "message": "No tracks yet"
+  },
+  "noAlbums": {
+    "message": "No albums yet"
+  },
+  "minutesByMonth": {
+    "message": "Minutes by month"
+  },
+  "showAsTable": {
+    "message": "Show as table"
+  },
+  "thMonth": {
+    "message": "Month"
+  },
+  "thMinutes": {
+    "message": "Minutes"
+  },
+  "thPlays": {
+    "message": "Plays"
+  },
+  "thHour": {
+    "message": "Hour"
+  },
+  "whenYouListen": {
+    "message": "When you listen"
+  },
+  "legendLess": {
+    "message": "Less"
+  },
+  "legendMore": {
+    "message": "More"
+  },
+  "everyDay": {
+    "message": "Every day"
+  },
+  "noMusic": {
+    "message": "No music"
+  },
+  "discoveries": {
+    "message": "Discoveries"
+  },
+  "nothingNew": {
+    "message": "Nothing new in this period"
+  },
+  "turnedUp": {
+    "message": "Turned up"
+  },
+  "turnedUpNote": {
+    "message": "Tracks you made louder while they played."
+  },
+  "turnedUpTimes": {
+    "message": "turned up $1"
+  },
+  "turnedUpEmpty": {
+    "message": "Nothing yet. Raise the volume on a track you love."
+  },
+  "mostSkipped": {
+    "message": "Most skipped"
+  },
+  "noSkips": {
+    "message": "No skips. Impressive."
+  },
+  "onLoop": {
+    "message": "On loop"
+  },
+  "onLoopNote": {
+    "message": "Tracks you played back to back."
+  },
+  "longestRun": {
+    "message": "longest run $1 in a row"
+  },
+  "noLoops": {
+    "message": "No loops yet."
+  },
+  "neverLiked": {
+    "message": "Played a lot, never liked"
+  },
+  "neverLikedNote": {
+    "message": "Maybe worth a like?"
+  },
+  "notLiked": {
+    "message": "not liked"
+  },
+  "allLiked": {
+    "message": "Everything you play a lot is liked."
+  },
+  "dislikedButPlayed": {
+    "message": "Disliked, still played"
+  },
+  "dislikedNote": {
+    "message": "Thumbs down, but here they are."
+  },
+  "despiteDislike": {
+    "message": "$1 despite a dislike"
+  },
+  "noDislikedPlayed": {
+    "message": "Nothing disliked got played."
+  },
+  "noLikes": {
+    "message": "Like status is recorded from version 0.0.7 on."
+  },
+  "plays": {
+    "message": "Plays"
+  },
+  "searchPlaceholder": {
+    "message": "Search title, artist or album"
+  },
+  "searchLabel": {
+    "message": "Search plays"
+  },
+  "skipBadge": {
+    "message": "skip"
+  },
+  "deletePlayTitle": {
+    "message": "Delete this play"
+  },
+  "deletePlayLabel": {
+    "message": "Delete play of $1, $2"
+  },
+  "lengthTitle": {
+    "message": "listened / track length"
+  },
+  "nothingMatches": {
+    "message": "Nothing matches."
+  },
+  "noPlaysPeriod": {
+    "message": "No plays in this period."
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "countBefore": {
+    "message": "A play counts after"
+  },
+  "countMiddle": {
+    "message": "% of the track or"
+  },
+  "countAfter": {
+    "message": "min, whichever comes first."
+  },
+  "minutesLabel": {
+    "message": "minutes"
+  },
+  "countHint": {
+    "message": "Anything shorter is a skip. Changes apply to your whole history."
+  },
+  "remindLabel": {
+    "message": "Remind me to export"
+  },
+  "exportNever": {
+    "message": "never"
+  },
+  "exportWeek": {
+    "message": "every week"
+  },
+  "export2Weeks": {
+    "message": "every 2 weeks"
+  },
+  "exportMonth": {
+    "message": "every month"
+  },
+  "export3Months": {
+    "message": "every 3 months"
+  },
+  "lastExport": {
+    "message": "Last export: $1."
+  },
+  "notExported": {
+    "message": "Not exported yet."
+  },
+  "timeForNew": {
+    "message": "Time for a new one."
+  },
+  "restoreDefaults": {
+    "message": "Restore defaults"
+  },
+  "yourData": {
+    "message": "Your data"
+  },
+  "downloadReport": {
+    "message": "Download report.json"
+  },
+  "exportRaw": {
+    "message": "Export raw data"
+  },
+  "importRaw": {
+    "message": "Import raw data"
+  },
+  "importFailed": {
+    "message": "Import failed: $1"
+  },
+  "emptyState": {
+    "message": "Nothing recorded yet. Play something on music.youtube.com and come back."
+  },
+  "nPlays_one": {
+    "message": "$1 play"
+  },
+  "nPlays_other": {
+    "message": "$1 plays"
+  },
+  "nDays_one": {
+    "message": "$1 day"
+  },
+  "nDays_other": {
+    "message": "$1 days"
+  },
+  "nTimes_one": {
+    "message": "$1 time"
+  },
+  "nTimes_other": {
+    "message": "$1 times"
+  },
+  "nRepeats_one": {
+    "message": "$1 repeat"
+  },
+  "nRepeats_other": {
+    "message": "$1 repeats"
+  },
+  "nSkips_one": {
+    "message": "$1 skip"
+  },
+  "nSkips_other": {
+    "message": "$1 skips"
+  },
+  "nFullPlays_one": {
+    "message": "$1 full play"
+  },
+  "nFullPlays_other": {
+    "message": "$1 full plays"
+  },
+  "nMatches_one": {
+    "message": "$1 match"
+  },
+  "nMatches_other": {
+    "message": "$1 matches"
+  },
+  "heroHours_one": {
+    "message": "hour of music $2"
+  },
+  "heroHours_other": {
+    "message": "hours of music $2"
+  },
+  "heroMinutes_one": {
+    "message": "minute of music $2"
+  },
+  "heroMinutes_other": {
+    "message": "minutes of music $2"
+  },
+  "discoveriesNote_one": {
+    "message": "$1 artist you heard for the first time."
+  },
+  "discoveriesNote_other": {
+    "message": "$1 artists you heard for the first time."
+  },
+  "deleteMatching_one": {
+    "message": "Delete $1 matching play"
+  },
+  "deleteMatching_other": {
+    "message": "Delete $1 matching plays"
+  },
+  "confirmDelete_one": {
+    "message": "Delete $1 play matching “$2”?"
+  },
+  "confirmDelete_other": {
+    "message": "Delete $1 plays matching “$2”?"
+  },
+  "deletedPlays_one": {
+    "message": "Deleted $1 play"
+  },
+  "deletedPlays_other": {
+    "message": "Deleted $1 plays"
+  },
+  "restoredRecords_one": {
+    "message": "Restored $1 record"
+  },
+  "restoredRecords_other": {
+    "message": "Restored $1 records"
+  },
+  "playsStored_one": {
+    "message": "$1 play stored"
+  },
+  "playsStored_other": {
+    "message": "$1 plays stored"
+  },
+  "importedEntries_one": {
+    "message": "Imported $1 entry"
+  },
+  "importedEntries_other": {
+    "message": "Imported $1 entries"
+  },
+  "reminderDays_one": {
+    "message": "Last export $1 day ago. Export your data from the recap page."
+  },
+  "reminderDays_other": {
+    "message": "Last export $1 days ago. Export your data from the recap page."
+  }
+}
