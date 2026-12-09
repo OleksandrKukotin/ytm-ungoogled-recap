@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YTM Ungoogled Recap",
-  "version": "0.0.8",
+  "version": "0.1.0",
   "description": "Local-only listening statistics for YouTube Music. Your data never leaves your browser.",
   "icons": { "48": "icon.svg", "96": "icon.svg" },
   "permissions": ["storage", "unlimitedStorage"],
